@@ -1,0 +1,167 @@
+{
+  "repo": "harveyai/harvey-labs",
+  "sha": "5f5ff55d1cf8d90bed61d290561912efa453da44",
+  "license": "see LICENSE in the upstream repository; documents are fetched at runtime and never committed",
+  "tasks": [
+    {
+      "category": "credit",
+      "task": "tasks/banking-finance/compare-credit-agreement-to-commitment-letter",
+      "files": [
+        {
+          "name": "draft-credit-agreement.docx",
+          "sha": "bbcf9e3f901d55137b6932bfec7e20910bca3887",
+          "size": 137442
+        },
+        {
+          "name": "commitment-letter.docx",
+          "sha": "19294364ff92b8eb0d70f9b4addafdc7d0aedf71",
+          "size": 63844
+        },
+        {
+          "name": "term-sheet.docx",
+          "sha": "478cea2f495e81e6b5b3c0aa1133be5109e66aee",
+          "size": 51800
+        },
+        {
+          "name": "comparison-template.xlsx",
+          "sha": "938d95b5674270eb6ff60caceb5620e7dc33bf89",
+          "size": 15862
+        },
+        {
+          "name": "no-flex-confirmation.eml",
+          "sha": "8afee7000c80272459c7db89ce11beee5082c370",
+          "size": 3289
+        }
+      ],
+      "redline": [
+        "draft-credit-agreement.docx"
+      ]
+    },
+    {
+      "category": "m&a",
+      "task": "tasks/corporate-ma/analyze-sellers-counsel-markup-of-stock-purchase-agreement",
+      "files": [
+        {
+          "name": "initial-draft-spa.docx",
+          "sha": "32e813cddcfda5646f6ec5483bd3cbe4f5ec279b",
+          "size": 84751
+        }
+      ],
+      "redline": [
+        "initial-draft-spa.docx"
+      ]
+    },
+    {
+      "category": "capital-markets",
+      "task": "tasks/capital-markets/draft-markup-of-indenture",
+      "files": [
+        {
+          "name": "issuer-draft-indenture.docx",
+          "sha": "44424289f8612bdcf608347e2cf2a5eee7d118c5",
+          "size": 118162
+        }
+      ],
+      "redline": [
+        "issuer-draft-indenture.docx"
+      ]
+    },
+    {
+      "category": "privacy",
+      "task": "tasks/data-privacy-cybersecurity/compare-data-processing-agreement-against-internal-privacy-standards",
+      "files": [
+        {
+          "name": "cumulus-dpa-v2025-04-10.docx",
+          "sha": "0db6ea4fc6ee0ae0da3999101bf0ec8a29ef7334",
+          "size": 54529
+        }
+      ],
+      "redline": [
+        "cumulus-dpa-v2025-04-10.docx"
+      ]
+    },
+    {
+      "category": "bankruptcy",
+      "task": "tasks/bankruptcy-restructuring/identify-issues-in-dip-credit-agreement",
+      "files": [
+        {
+          "name": "dip-credit-agreement.docx",
+          "sha": "9cf26e33a5e32ab94f770b10e67dca83b0356844",
+          "size": 80587
+        }
+      ],
+      "redline": [
+        "dip-credit-agreement.docx"
+      ]
+    },
+    {
+      "category": "real-estate",
+      "task": "tasks/contracts/real-estate/commercial-lease-counterparty-paper-review/scenario-01",
+      "files": [
+        {
+          "name": "crestmark-tower-commercial-lease-draft.docx",
+          "sha": "04d6cd03d8fc88a91029cb90b3e067ac9d0149d0",
+          "size": 95026
+        }
+      ],
+      "redline": [
+        "crestmark-tower-commercial-lease-draft.docx"
+      ]
+    },
+    {
+      "category": "employment",
+      "task": "tasks/contracts/employment-compensation/employment-agreement-counterparty-paper-review",
+      "files": [
+        {
+          "name": "chandrasekaran-executive-employment-agreement.docx",
+          "sha": "acfd1cb1343290a84c56d85d35f1a992c6f8424b",
+          "size": 57103
+        }
+      ],
+      "redline": [
+        "chandrasekaran-executive-employment-agreement.docx"
+      ]
+    },
+    {
+      "category": "ip",
+      "task": "tasks/contracts/ip-licensing/ip-assignment-agreement-first-draft",
+      "files": [
+        {
+          "name": "ip-assignment-agreement-template.docx",
+          "sha": "81440ef38f644e0bba324a82ce830a6d97741f34",
+          "size": 70865
+        }
+      ],
+      "redline": [
+        "ip-assignment-agreement-template.docx"
+      ]
+    },
+    {
+      "category": "litigation",
+      "task": "tasks/contracts/disputes/arbitration-agreement-and-dispute-resolution-policy-first-draft",
+      "files": [
+        {
+          "name": "vis-pci-supply-agreement-executed.docx",
+          "sha": "e782a97878f5451bd4801ec6735ca0242ddf8214",
+          "size": 80008
+        }
+      ],
+      "redline": [
+        "vis-pci-supply-agreement-executed.docx"
+      ]
+    },
+    {
+      "category": "commercial",
+      "task": "tasks/contracts/commercial-vendor-customer/master-services-agreement-counterparty-paper-review/scenario-01",
+      "files": [
+        {
+          "name": "kaleidoscope-draft-msa.docx",
+          "sha": "f4050e0b6d460d931a1b079b8cbfbd66de104cd1",
+          "size": 71661
+        }
+      ],
+      "redline": [
+        "kaleidoscope-draft-msa.docx"
+      ]
+    }
+  ]
+}
