@@ -108,10 +108,13 @@ Every number comes from a reproducible benchmark with its denominators and failu
 
 - **Upstream compatibility.** Blackboard MCP's own end-to-end workflow test passes against Citator (50/50 checks). The only changes are the server path and "≥ 14 tools".
 - **RedlineBench.** Seeded findings on 10 pinned public [Harvey LAB](https://github.com/harveyai/harvey-labs) agreements, scripted redlines with an exact edit log, 5 seeds, four baselines (no check, file hash, line diff, section hash).
-  - 12 edits per document: Citator flagged 16/16 changed findings, raised 0 false 🔴 on 1,961 unchanged ones, and re-pinned all 1,961 to the exact new offsets. The line-diff and section-hash baselines raised false alarms on 63% and 65% of unchanged findings.
-  - 120 edits per document: 115/116 changed findings flagged, 0 false 🔴 on 1,781. The one miss is listed in RESULTS.md: a whole sentence deleted right before an intact quote.
-  - Amendments: a later document saying "Section N … is hereby amended" turned 48/48 findings in that section 🟡 (both settings pooled) and 0 of 3,267 findings elsewhere.
-- **Irys replay.** Irys's own credit-agreement swarm blackboard (2,400 entries) imported, backfilled and put through a business redline.
+  - 12 edits per document: Citator flagged 13/13 changed findings, raised 0 false 🔴 on 1,961 unchanged ones, and re-pinned all 1,961 to the exact new offsets. The line-diff and section-hash baselines raised false alarms on 63% and 40% of unchanged findings.
+  - 120 edits per document: 113/114 changed findings flagged, 0 false 🔴 on 1,781. The one miss is listed in RESULTS.md: a whole sentence deleted right before an intact quote.
+  - Amendments: a later document saying "Section N … is hereby amended" turned 72/72 findings in that section 🟡 (both settings pooled) and 0 of 3,743 findings elsewhere.
+- **Irys replay.** Irys's own credit-agreement swarm blackboard (2,400 entries) was imported, backfilled and put through a business redline: two rate changes, a shorter soft call, a new defined term and a new section that renumbers twelve others, plus a First Amendment.
+  - 112 of 2,400 findings flagged for re-checking; the re-read budget is 10 passages, about 22K of the data room's 74K tokens. The renumbering moved 48 findings to their new section numbers (🔵) instead of flagging them.
+  - Hand-labelled random sample of 30 flags: 15 really needed re-checking. Most false flags come from section-level citations to long sections, where an edit anywhere in the section flags every finding citing it (for example, findings that cite all of §1.01 Definitions when a definition is added). For 6 of the 15 true flags, the reason shown names an unrelated change.
+  - Import audit: 148 of 227 evidence strings in the swarm's blackboard do not appear in the document they cite. In a hand-labelled sample of 20, 10 contradict the document. Most say a term is missing that the document contains, such as "the draft is silent on the 0.50% SOFR floor", which the draft states. Another 8 are notes rather than quotes, and 2 are correct paraphrases.
 
 ## How it compares
 
@@ -131,6 +134,7 @@ limpet is the right tool for AST-level code memory; Citator does not anchor to s
 - **Extraction is best-effort for PDFs.** Scanned PDFs have no text. Layout-heavy PDFs may re-flow between versions, which shows up as 🔴 or 🔵.
 - **A paraphrased finding with no quote** can only be anchored by `bb_backfill`, which accepts a match only when one sentence clearly wins. Otherwise the finding stays ⚪.
 - **Reference watches read "Section N" references only.** An amendment that names an Article or a Schedule ("Article VII is hereby amended") does not turn findings 🟡 by itself; add an explicit `bb_watch` for those.
+- **Section-level citations are coarse.** A finding that cites a whole section (no quote) turns 🔴 when anything in that section changes; in the Irys replay this was the main source of false flags. Quote the sentence when you can.
 - **Trivial edits inside a quote are flagged.** A typo fix inside a quoted sentence turns the finding 🔴 because the quoted characters changed. Case, punctuation-spacing and line-wrap changes do not.
 
 ## Credits

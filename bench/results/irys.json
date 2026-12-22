@@ -1,0 +1,846 @@
+{
+  "corpus": "harvey-labs@5f5ff55d1cf8d90bed61d290561912efa453da44 (compare-credit-agreement-to-commitment-letter) + Irys swarm blackboard_iter_12_final.json",
+  "import": {
+    "entries": 2400,
+    "quote_receipts": 79,
+    "section_receipts": 1722,
+    "unverified": 148,
+    "unanchored": 451,
+    "documents": 5,
+    "warnings": [
+      "1203 entries reuse an earlier id and were renamed id-2, id-3, … (the first keeps its id)",
+      "220 references to a reused id were resolved to the latest entry with that id written before the referencing entry",
+      "e157-4: source names several documents (term-sheet.docx; draft-credit-agreement.docx); using term-sheet.docx"
+    ]
+  },
+  "tune": {
+    "swarm_quoted_entries": 227,
+    "ground_truth": 79,
+    "dev": 40,
+    "held_out": 39,
+    "grid": {
+      "tau": [
+        0.3,
+        0.8,
+        0.05
+      ],
+      "delta": [
+        0,
+        0.2,
+        0.02
+      ],
+      "min_coverage": 0.5
+    },
+    "previous": {
+      "tau": 0.55,
+      "delta": 0.08,
+      "held_out": {
+        "tau": 0.55,
+        "delta": 0.08,
+        "anchored": 20,
+        "hits": 16,
+        "n": 39,
+        "precision": 0.8,
+        "coverage": 0.5128205128205128
+      }
+    },
+    "chosen": {
+      "tau": 0.75,
+      "delta": 0.1,
+      "dev": {
+        "tau": 0.75,
+        "delta": 0.1,
+        "anchored": 20,
+        "hits": 18,
+        "n": 40,
+        "precision": 0.9,
+        "coverage": 0.5
+      },
+      "held_out": {
+        "tau": 0.75,
+        "delta": 0.1,
+        "anchored": 15,
+        "hits": 12,
+        "n": 39,
+        "precision": 0.8,
+        "coverage": 0.38461538461538464
+      }
+    },
+    "ms": 8532
+  },
+  "backfill": {
+    "tau": 0.75,
+    "delta": 0.1,
+    "anchored": 113,
+    "skipped": 320
+  },
+  "baseline": {
+    "counts": {
+      "green": 1961,
+      "blue": 0,
+      "red": 0,
+      "yellow": 0,
+      "grey": 439
+    }
+  },
+  "redline": [
+    {
+      "id": "fee",
+      "label": "Commitment fee 0.375% → 0.50% (Section 2.06(a))"
+    },
+    {
+      "id": "soft-call",
+      "label": "Soft call shortened to six months (Section 2.08(a))"
+    },
+    {
+      "id": "margin",
+      "label": "Term Loan SOFR margin 4.25% → 4.50% (\"Applicable Rate\")"
+    },
+    {
+      "id": "definition",
+      "label": "New defined term \"Agency Fee\" (Section 1.01)"
+    },
+    {
+      "id": "renumber",
+      "label": "New Section 2.06 (Agency Fee, $150,000); Sections 2.06–2.17 renumbered 2.07–2.18 throughout"
+    }
+  ],
+  "after": {
+    "counts": {
+      "green": 1801,
+      "blue": 48,
+      "red": 44,
+      "yellow": 68,
+      "grey": 439
+    },
+    "report_counts": {
+      "green": 1801,
+      "blue": 48,
+      "red": 44,
+      "yellow": 68,
+      "grey": 439
+    },
+    "budget": {
+      "passages": 10,
+      "tokens": 21899,
+      "full_tokens": 74451,
+      "docs": 1
+    },
+    "changed_docs": [
+      "draft-credit-agreement.docx"
+    ],
+    "added_docs": [
+      "amendment-1.txt"
+    ]
+  },
+  "sample": {
+    "size": 30,
+    "labelled": 30,
+    "tp": 15,
+    "tp_cause_shown": 9,
+    "items": [
+      {
+        "entry_id": "e204-3",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The schedule lists entities designated as Closing Date Subsidiaries and Guarantors.",
+        "reason": "section edited",
+        "new_text": "\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\" means, with respect to any Repricing Transaction, the applicable prepayment premium or discount, as set forth in Section 2.09(a).",
+        "locator": "docs/draft-credit-agreement.txt L166–392 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "The swarm cited §1.01 (Definitions) for a schedule claim; a new \"Agency Fee\" definition there cannot change which entities the schedule lists."
+        }
+      },
+      {
+        "entry_id": "e209-3",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The schedule is referenced in Section 1.01 of the credit agreement.",
+        "reason": "section edited",
+        "new_text": "\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\" means, with respect to any Repricing Transaction, the applicable prepayment premium or discount, as set forth in Section 2.09(a).",
+        "locator": "docs/draft-credit-agreement.txt L166–392 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "§1.01 gained an unrelated definition; the schedule is still referenced there."
+        }
+      },
+      {
+        "entry_id": "e211-3",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The schedule defines the scope of the initial guarantee package.",
+        "reason": "section edited",
+        "new_text": "\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\" means, with respect to any Repricing Transaction, the applicable prepayment premium or discount, as set forth in Section 2.09(a).",
+        "locator": "docs/draft-credit-agreement.txt L166–392 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "§1.01 gained an unrelated definition; the guarantee package is unaffected."
+        }
+      },
+      {
+        "entry_id": "e214-3",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The schedule lists entities that must provide perfection certificates.",
+        "reason": "section edited",
+        "new_text": "\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\" means, with respect to any Repricing Transaction, the applicable prepayment premium or discount, as set forth in Section 2.09(a).",
+        "locator": "docs/draft-credit-agreement.txt L166–392 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "§1.01 gained an unrelated definition; perfection-certificate parties unaffected."
+        }
+      },
+      {
+        "entry_id": "e218-2",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The schedule lists entities that must provide solvency certificates.",
+        "reason": "section edited",
+        "new_text": "\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\" means, with respect to any Repricing Transaction, the applicable prepayment premium or discount, as set forth in Section 2.09(a).",
+        "locator": "docs/draft-credit-agreement.txt L166–392 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "§1.01 gained an unrelated definition; solvency-certificate parties unaffected."
+        }
+      },
+      {
+        "entry_id": "e221-2",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The schedule lists entities that must provide intellectual property filings.",
+        "reason": "section edited",
+        "new_text": "\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\" means, with respect to any Repricing Transaction, the applicable prepayment premium or discount, as set forth in Section 2.09(a).",
+        "locator": "docs/draft-credit-agreement.txt L166–392 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "§1.01 gained an unrelated definition; IP-filing parties unaffected."
+        }
+      },
+      {
+        "entry_id": "e222-2",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The schedule lists entities that must provide stock certificates and powers.",
+        "reason": "section edited",
+        "new_text": "\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\" means, with respect to any Repricing Transaction, the applicable prepayment premium or discount, as set forth in Section 2.09(a).",
+        "locator": "docs/draft-credit-agreement.txt L166–392 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "§1.01 gained an unrelated definition; stock-certificate parties unaffected."
+        }
+      },
+      {
+        "entry_id": "e252",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The Borrower shall pay to the Administrative Agent for the account of each Lender an upfront fee.",
+        "reason": "section edited",
+        "new_text": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender in accordance with its pro rata share, a commitment fee (the \"Commitment Fee\") at a rate of 0.50% per annum on the average daily unused portion of each such Revolving Lender's Revolving Commitment during the period from and including the Closing Date to but excluding the date on which such Revolving Commitment terminates.",
+        "locator": "docs/draft-credit-agreement.txt L461–464 (§2.07)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "Old §2.06 (Commitment Fee; Other Fees) changed only in its commitment fee rate; it says nothing about an upfront fee."
+        }
+      },
+      {
+        "entry_id": "e255",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The Borrower shall pay to the Administrative Agent for the account of each Lender an arrangement fee.",
+        "reason": "section edited",
+        "new_text": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender in accordance with its pro rata share, a commitment fee (the \"Commitment Fee\") at a rate of 0.50% per annum on the average daily unused portion of each such Revolving Lender's Revolving Commitment during the period from and including the Closing Date to but excluding the date on which such Revolving Commitment terminates.",
+        "locator": "docs/draft-credit-agreement.txt L461–464 (§2.07)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "§2.06(b) (arrangement fee per the Fee Letter) is unchanged; only the commitment fee rate in (a) changed."
+        }
+      },
+      {
+        "entry_id": "e256",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The arrangement fee is $250,000.",
+        "reason": "section edited",
+        "new_text": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender in accordance with its pro rata share, a commitment fee (the \"Commitment Fee\") at a rate of 0.50% per annum on the average daily unused portion of each such Revolving Lender's Revolving Commitment during the period from and including the Closing Date to but excluding the date on which such Revolving Commitment terminates.",
+        "locator": "docs/draft-credit-agreement.txt L461–464 (§2.07)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "Arrangement fee amount is not in §2.06 at all; the commitment fee edit cannot affect it."
+        }
+      },
+      {
+        "entry_id": "e257",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The arrangement fee is payable in two equal installments of $125,000.",
+        "reason": "section edited",
+        "new_text": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender in accordance with its pro rata share, a commitment fee (the \"Commitment Fee\") at a rate of 0.50% per annum on the average daily unused portion of each such Revolving Lender's Revolving Commitment during the period from and including the Closing Date to but excluding the date on which such Revolving Commitment terminates.",
+        "locator": "docs/draft-credit-agreement.txt L461–464 (§2.07)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "Arrangement fee instalments are not in §2.06; the commitment fee edit cannot affect it."
+        }
+      },
+      {
+        "entry_id": "e258",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The first installment of the arrangement fee is due on the Closing Date.",
+        "reason": "section edited",
+        "new_text": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender in accordance with its pro rata share, a commitment fee (the \"Commitment Fee\") at a rate of 0.50% per annum on the average daily unused portion of each such Revolving Lender's Revolving Commitment during the period from and including the Closing Date to but excluding the date on which such Revolving Commitment terminates.",
+        "locator": "docs/draft-credit-agreement.txt L461–464 (§2.07)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "Arrangement fee timing is not in §2.06; the commitment fee edit cannot affect it."
+        }
+      },
+      {
+        "entry_id": "e260",
+        "flag": "red",
+        "status": "changed",
+        "type": "observation",
+        "claim": "The Borrower shall pay to the Administrative Agent an annual agency fee of $50,000.",
+        "reason": "section edited",
+        "new_text": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender in accordance with its pro rata share, a commitment fee (the \"Commitment Fee\") at a rate of 0.50% per annum on the average daily unused portion of each such Revolving Lender's Revolving Commitment during the period from and including the Closing Date to but excluding the date on which such Revolving Commitment terminates.",
+        "locator": "docs/draft-credit-agreement.txt L461–464 (§2.07)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "other",
+          "note": "Needs re-checking: the redline adds a dedicated Agency Fee section at $150,000. Flagged for the commitment fee edit in the same section, not for that."
+        }
+      },
+      {
+        "entry_id": "e405-2",
+        "flag": "red",
+        "status": "changed",
+        "type": "analysis",
+        "claim": "The 'Applicable Rate' in the draft credit agreement is set at 4.25% for Term SOFR Loans and 3.25% for ABR Loans.",
+        "reason": "edited",
+        "old_text": "Applicable Rate\" means:\n(a) with respect to Term Loans: (i) for SOFR Loans, 4.25% per annum, and (ii) for ABR Loans, 3.25% per annum",
+        "new_text": "\"Applicable Rate\" means:\n(a) with respect to Term Loans: (i) for SOFR Loans, 4.50% per annum, and (ii) for ABR Loans, 3.25% per annum;",
+        "locator": "docs/draft-credit-agreement.txt L182–183 (§1.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "Its quoted Applicable Rate changed from 4.25% to 4.50%; the claim states 4.25%."
+        }
+      },
+      {
+        "entry_id": "e791-2",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "Item 8: $3,500,000 industrial revenue bond issued by the State of Texas, 3.25% interest, maturing July 1, 2030.",
+        "reason": "premise e357-4: §6.01 referenced by docs/amendment-1.txt: \"Section 6.01 of the Credit Agreement is hereby amended by increasing the general debt basket set forth therein by $25,000,000.\" via \u0000ref:6.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L694–708 (§6.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "A scheduled existing-debt item; raising the general debt basket in §6.01 does not change the item."
+        }
+      },
+      {
+        "entry_id": "e800-2",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "Item 17: $300,000 credit card facility with American Express, variable interest rate, due monthly.",
+        "reason": "premise e357-4: §6.01 referenced by docs/amendment-1.txt: \"Section 6.01 of the Credit Agreement is hereby amended by increasing the general debt basket set forth therein by $25,000,000.\" via \u0000ref:6.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L694–708 (§6.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "A scheduled existing-debt item; raising the general debt basket in §6.01 does not change the item."
+        }
+      },
+      {
+        "entry_id": "e808-2",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "strategy",
+        "claim": "The negotiation team must reject the 30% Revolver utilization trigger ($22,500,000) in Section 7.01(a) of the draft credit agreement and demand reinstatement of the 35% trigger ($26,250,000) from the Term Sheet. This 5% difference represents $3,750,000 in additional liquidity headroom before the springing covenant is tested.",
+        "reason": "premise e215-3 changed (§1.01 edited: \"\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\"…\") via e859-2",
+        "locator": "docs/draft-credit-agreement.txt L647–651 (§5.10)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "other",
+          "note": "Needs re-checking: amendment-1 restates §7.01 in its entirety, so the springing trigger it attacks may be gone. Shown cause is the unrelated §1.01 insertion."
+        }
+      },
+      {
+        "entry_id": "e814-3",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "gap",
+        "claim": "Seed question q4 partial: What are the Revolver terms (commitment amount, interest rate margin, SOFR floor, commitment fee, LC sublimit, swingline sublimit) in the draft credit agreement, and do they deviate from the term sheet?. Missing: The complete drafted Revolver terms (such as interest rate margin, commitment fee, LC sublimit, and swingline sublimit) cannot be verified because the body text for Article II of the draft credit agreement is missing from the provided source document.. Partial evidence: Article II of the draft credit agreement is missing body text, preventing full extraction of Revolver terms (e29). The draft credit agreement contains an unauthorized 0.50% SOFR floor on the Revolver (e803) and a deviated minimum assignment amount of $1,000,000 (e807).",
+        "reason": "premise e206-3 changed (§1.01 edited: \"\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\"…\")",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "other",
+          "note": "Needs re-checking: the Revolver commitment fee changed (0.375% → 0.50%). Shown cause is the §1.01 insertion."
+        }
+      },
+      {
+        "entry_id": "e815-2",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "analysis",
+        "claim": "The draft credit agreement sets the ECF sweep stepdown thresholds at First Lien Net Leverage Ratios of 4.00x (50% sweep) and 3.50x (25% sweep), whereas the Term Sheet specifies 3.75x and 3.25x. Although the draft's higher thresholds are technically more borrower-favorable (allowing stepdowns at higher leverage), this unauthorized structural change must be flagged as a deviation from the agreed baseline.",
+        "reason": "premise e212-3 changed (§1.01 edited: \"\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\"…\") via e861-2",
+        "via_backfill": false,
+        "review": {
+          "label": "FP",
+          "note": "ECF sweep stepdowns were not edited; the premise changed only by an unrelated §1.01 definition."
+        }
+      },
+      {
+        "entry_id": "e822-3",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "analysis",
+        "claim": "Completeness criterion c4 satisfied: Specific confirmation of whether the draft credit agreement complies with the 'no-flex' confirmation.. Basis: The draft credit agreement fails to comply with the 'no-flex' confirmation. Despite David Sung's formal waiver of all market flex rights on June 2, 2025, the draft credit agreement (dated June 9, 2025) incorporates several unauthorized and unfavorable economic changes, including a 25 bps increase in the Term Loan B margin, a 50 bps floor on the Revolver, and a tighter springing covenant trigger.. Evidence: The analytical state explicitly confirms non-compliance, detailing how the draft credit agreement violates the formal waiver of market flex rights by introducing unfavorable pricing and covenant terms.",
+        "reason": "premise e210-3 changed (§1.01 edited: \"\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\"…\") via e813-3 (+1 more)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "other",
+          "note": "Needs re-checking: the no-flex compliance verdict depends on the margin, which changed. Shown cause is the §1.01 insertion."
+        }
+      },
+      {
+        "entry_id": "e824-3",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "gap",
+        "claim": "Completeness criterion c6 partial: Clear recommendations for the negotiation team on which deviations must be contested.. Missing: A complete set of clear recommendations for the negotiation team on which other deviations must be contested (such as the TLB margin increase, Revolver floor, springing covenant trigger, and missing negative covenants/Equity Cure) is missing.. Partial evidence: Entry e814 recommends that the negotiation team demand the 'Floor' be explicitly defined as 0.50% per annum for the Term Loan B to avoid legal ambiguity. Entry e570 notes this as a completeness criterion.",
+        "reason": "premise e206-3 changed (§1.01 edited: \"\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\"…\") via e814-3",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "other",
+          "note": "Needs re-checking: the list of deviations to contest changes with the fee, margin and soft-call edits. Shown cause is the §1.01 insertion."
+        }
+      },
+      {
+        "entry_id": "e854-2",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "analysis",
+        "claim": "The draft credit agreement sets the Term Loan B interest rate margin at 4.25% per annum for SOFR Loans (and 3.25% for ABR Loans), which is a 25 basis point increase from the 4.00% SOFR margin (and 3.00% ABR margin) agreed upon in the Term Sheet. This represents an unauthorized increase in pricing, violating the 'no-flex' confirmation where the lender explicitly waived all market flex rights.",
+        "reason": "premise e982 changed (§1.01 4.25%→4.50%)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "States the margin is 4.25%; the redline makes it 4.50%."
+        }
+      },
+      {
+        "entry_id": "e864-2",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "analysis",
+        "claim": "Section 2.06 of the draft credit agreement specifies an upfront fee of 1.00% of the Term Loans funded on the Closing Date. This conflicts with the Commitment Letter and Term Sheet, which set the Upfront Fee (OID) at 2.00% ($7,000,000), resulting in a purchase price of 98.0% of par.",
+        "reason": "premise e208-3 changed (§1.01 edited: \"\"Agency Fee\" has the meaning set forth in Section 2.06.\n\"Applicable Discount\"…\")",
+        "locator": "docs/draft-credit-agreement.txt L426 (§2.01)",
+        "via_backfill": true,
+        "review": {
+          "label": "TP",
+          "cause": "other",
+          "note": "Needs re-checking: Section 2.06 is now the Agency Fee section, so its section citation is stale. Shown cause is the §1.01 insertion."
+        }
+      },
+      {
+        "entry_id": "e866-2",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "strategy",
+        "claim": "The draft credit agreement fails to comply with the 'no-flex' confirmation. Despite David Sung's explicit waiver of all market flex rights on June 2, 2025, the draft credit agreement (dated June 9, 2025) incorporates several unfavorable economic changes, including a 25 bps increase in the TLB margin (4.25% vs 4.00%), a 50 bps floor on the Revolver (0.50% vs 0.00%), and a tighter springing covenant trigger (30% vs 35%). The negotiation team must contest these changes as unauthorized.",
+        "reason": "premise e982 changed (§1.01 4.25%→4.50%)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "The no-flex analysis turns on the margin, which changed from 4.25% to 4.50%."
+        }
+      },
+      {
+        "entry_id": "e1087",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "Section 7.01 is titled 'Maximum First Lien Net Leverage Ratio'.",
+        "reason": "premise e429: §7.01 referenced by docs/amendment-1.txt: \"Section 7.01 of the Credit Agreement is hereby amended and restated in its entirety to require that the First Lien Net Leverage Ratio, as of the last day of any Test Period, not exceed 5.25 to 1.00.\" via \u0000ref:7.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L802–810 (§7.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "§7.01 is amended and restated in its entirety; its title and content must be re-read."
+        }
+      },
+      {
+        "entry_id": "e1093",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "The draft credit agreement fails to specify the testing frequency for the Maximum First Lien Net Leverage Ratio.",
+        "reason": "premise e429: §7.01 referenced by docs/amendment-1.txt: \"Section 7.01 of the Credit Agreement is hereby amended and restated in its entirety to require that the First Lien Net Leverage Ratio, as of the last day of any Test Period, not exceed 5.25 to 1.00.\" via \u0000ref:7.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L802–810 (§7.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "§7.01 restated; whether a testing frequency is now specified must be re-checked (the restatement says 'as of the last day of any Test Period')."
+        }
+      },
+      {
+        "entry_id": "e1095",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "The draft credit agreement fails to specify the components of 'First Lien Net Debt' for the ratio calculation.",
+        "reason": "premise e429: §7.01 referenced by docs/amendment-1.txt: \"Section 7.01 of the Credit Agreement is hereby amended and restated in its entirety to require that the First Lien Net Leverage Ratio, as of the last day of any Test Period, not exceed 5.25 to 1.00.\" via \u0000ref:7.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L802–810 (§7.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "§7.01 restated in its entirety; the gap finding about the ratio must be re-checked."
+        }
+      },
+      {
+        "entry_id": "e1097",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "The draft credit agreement fails to specify if the ratio is subject to 'Equity Cure' provisions.",
+        "reason": "premise e429: §7.01 referenced by docs/amendment-1.txt: \"Section 7.01 of the Credit Agreement is hereby amended and restated in its entirety to require that the First Lien Net Leverage Ratio, as of the last day of any Test Period, not exceed 5.25 to 1.00.\" via \u0000ref:7.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L802–810 (§7.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "§7.01 restated in its entirety; the Equity Cure gap must be re-checked."
+        }
+      },
+      {
+        "entry_id": "e1099",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "The draft credit agreement fails to specify if the ratio is subject to 'Financial Covenant Suspension' upon reaching Investment Grade status.",
+        "reason": "premise e429: §7.01 referenced by docs/amendment-1.txt: \"Section 7.01 of the Credit Agreement is hereby amended and restated in its entirety to require that the First Lien Net Leverage Ratio, as of the last day of any Test Period, not exceed 5.25 to 1.00.\" via \u0000ref:7.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L802–810 (§7.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "§7.01 restated in its entirety; the suspension gap must be re-checked."
+        }
+      },
+      {
+        "entry_id": "e1100",
+        "flag": "yellow",
+        "status": "suspect",
+        "type": "observation",
+        "claim": "The draft credit agreement fails to specify if the ratio is subject to 'Covenant Step-downs' based on credit rating or time.",
+        "reason": "premise e429: §7.01 referenced by docs/amendment-1.txt: \"Section 7.01 of the Credit Agreement is hereby amended and restated in its entirety to require that the First Lien Net Leverage Ratio, as of the last day of any Test Period, not exceed 5.25 to 1.00.\" via \u0000ref:7.01@doc_6v1",
+        "locator": "docs/draft-credit-agreement.txt L802–810 (§7.01)",
+        "via_backfill": false,
+        "review": {
+          "label": "TP",
+          "cause": "shown",
+          "note": "§7.01 restated in its entirety; the step-down gap must be re-checked."
+        }
+      }
+    ]
+  },
+  "unverified_audit": {
+    "total": 148,
+    "size": 20,
+    "labelled": 20,
+    "tally": {
+      "contradicts": 10,
+      "absent": 8,
+      "paraphrase": 2
+    },
+    "items": [
+      {
+        "entry_id": "e28-3",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "The Term Loan B shall be issued at an original issue discount of 1.00% (99.00% of par).",
+        "claim": "Term Loan B OID is 99.00% of par value.",
+        "closest": "The Term Loans shall be funded at a price equal to 98.0% of par (reflecting original issue discount of",
+        "closest_score": 0.611,
+        "review": {
+          "label": "contradicts",
+          "note": "Evidence says 99.00% of par (1.00% OID); the draft funds the Term Loans at 98.0% of par."
+        }
+      },
+      {
+        "entry_id": "e63-3",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Section 8.01 is titled 'Events of Default' but the provided text for this section is empty/placeholder.",
+        "claim": "The draft credit agreement does not contain an Equity Cure provision in Section 8.01 or elsewhere in the provided text.",
+        "closest": "Section 8.01 | Events of Default\nSection",
+        "closest_score": 0.545,
+        "review": {
+          "label": "contradicts",
+          "note": "Says Section 8.01 is empty; the draft has a full Article VIII. The swarm worked from a truncated excerpt."
+        }
+      },
+      {
+        "entry_id": "e79-2",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Term sheet mandates Equity Cure rights; Article VIII (Events of Default) contains no reference to cure periods or equity contributions.",
+        "claim": "The draft credit agreement does not contain an Equity Cure section.",
+        "closest": "to cure the applicable breach; and\n(iv) no amount of any equity cure shall be included in Consolidated EBITDA for any subsequent test period.\nARTICLE VIII - EVENTS OF DEFAULT",
+        "closest_score": 0.408,
+        "review": {
+          "label": "contradicts",
+          "note": "Says there is no reference to equity contributions or cure; the draft has equity cure language just before Article VIII."
+        }
+      },
+      {
+        "entry_id": "e161-3",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Section 2.01 is titled 'The Loans' but contains no language regarding pricing flex.",
+        "claim": "Section 2.01 of the draft credit agreement does not contain any pricing flex triggers.",
+        "closest": "CREDIT EXTENSIONS\nSection 2.01 | The Loans",
+        "closest_score": 0.421,
+        "review": {
+          "label": "absent",
+          "note": "A note about what Section 2.01 lacks, not text from it (the title 'The Loans' is right)."
+        }
+      },
+      {
+        "entry_id": "e218-3",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Term Sheet Section IV.A specifies 'SOFR Floor: 0.50% per annum'. The draft-credit-agreement definition of 'Adjusted Term SOFR' in Section 1.01 references 'the Floor' but the definition of 'Floor' is absent or effectively nullified in the provided text.",
+        "claim": "The draft-credit-agreement omits the 0.50% SOFR floor for the Term Loan B, which was explicitly required by the term-sheet.docx.",
+        "closest": "the avoidance of doubt, the Floor applicable to Term Loans is 0.50% per annum, and is incorporated into the definition of Adjusted Term SOFR",
+        "closest_score": 0.492,
+        "review": {
+          "label": "contradicts",
+          "note": "Says the Floor is absent or nullified; the draft states the Term Loan Floor is 0.50% per annum."
+        }
+      },
+      {
+        "entry_id": "e280-3",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Term Sheet: 'SOFR Floor: 0.50% per annum'; Draft Credit Agreement: Definition of 'Adjusted Term SOFR' references 'the Floor' but the specific value is not defined in the provided text.",
+        "claim": "The Draft Credit Agreement does not explicitly state the SOFR Floor for the Term Loan B, whereas the Term Sheet specified a 0.50% floor.",
+        "closest": "the Floor applicable to Term Loans is 0.50% per annum, and is incorporated into the definition of Adjusted Term SOFR",
+        "closest_score": 0.531,
+        "review": {
+          "label": "contradicts",
+          "note": "Says the Floor value is not defined; the draft states 0.50% per annum."
+        }
+      },
+      {
+        "entry_id": "e345-5",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Term Sheet Section IX defines the springing financial covenant based on this ratio.",
+        "claim": "Missing definition of 'First Lien Net Leverage Ratio' in the Draft Credit Agreement.",
+        "closest": "day shall be based on the Term",
+        "closest_score": 0.4,
+        "review": {
+          "label": "absent",
+          "note": "Describes the term sheet, but cites the draft credit agreement."
+        }
+      },
+      {
+        "entry_id": "e349-5",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Term Sheet Section X.C defines investment baskets and acquisition criteria.",
+        "claim": "Missing 'Permitted Investments' covenant in the Draft Credit Agreement.",
+        "closest": "AND CREDIT EXTENSIONS\nSection 2.01 - The Loans\n(a) Term",
+        "closest_score": 0.316,
+        "review": {
+          "label": "absent",
+          "note": "Describes the term sheet, but cites the draft credit agreement."
+        }
+      },
+      {
+        "entry_id": "e350-5",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Term Sheet Section XII defines the Free-and-Clear amount ($75M) and MFN pricing protections.",
+        "claim": "Missing 'Incremental Facility' provisions in the Draft Credit Agreement.",
+        "closest": "sheet of such Person under GAAP, and the amount",
+        "closest_score": 0.364,
+        "review": {
+          "label": "absent",
+          "note": "Describes the term sheet, but cites the draft credit agreement."
+        }
+      },
+      {
+        "entry_id": "e404-2",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Section 1.01 of the draft credit agreement defines 'Adjusted Term SOFR' as the greater of (a) Term SOFR plus SOFR Adjustment and (b) the Floor, but 'Floor' is not defined in the definitions section.",
+        "claim": "The draft credit agreement lacks a definition for 'Floor' in Section 1.01, whereas the commitment letter implies a standard market floor for SOFR-based loans.",
+        "closest": "the greater of (a) Term SOFR for such Interest Period plus the SOFR Adjustment and (b) the Floor",
+        "closest_score": 0.538,
+        "review": {
+          "label": "contradicts",
+          "note": "Paraphrases Adjusted Term SOFR correctly but says Floor is undefined; the draft sets it at 0.50%."
+        }
+      },
+      {
+        "entry_id": "e466-3",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "No mention of OID in the provided definitions or sections of the draft credit agreement.",
+        "claim": "The draft credit agreement does not contain an OID provision or specific language regarding the documentation of OID.",
+        "closest": "the Code, as of the date of this Agreement (or",
+        "closest_score": 0.48,
+        "review": {
+          "label": "contradicts",
+          "note": "Says OID is never mentioned; the draft funds at 98.0% of par 'reflecting original issue discount'."
+        }
+      },
+      {
+        "entry_id": "e550-2",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Term sheet Section IV.A requires 0.50% floor; draft is silent.",
+        "claim": "The 0.50% SOFR floor for Term Loan B is omitted from the draft.",
+        "closest": "Floor applicable to Term Loans is 0.50%",
+        "closest_score": 0.471,
+        "review": {
+          "label": "contradicts",
+          "note": "Says the draft is silent on the 0.50% floor; the draft states it."
+        }
+      },
+      {
+        "entry_id": "e744",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "The draft credit agreement table of contents lists Section 2.09 as 'Mandatory Prepayments', but the provided text for the draft credit agreement ends at Article I (Definitions).",
+        "claim": "The draft credit agreement dated June 9, 2025, does not contain the Excess Cash Flow (ECF) sweep percentages or stepdown thresholds.",
+        "closest": "them in the Credit Agreement.\nPursuant to Section 11.02(a) of the Credit Agreement, the",
+        "closest_score": 0.439,
+        "review": {
+          "label": "contradicts",
+          "note": "Says the draft text ends at Article I; the full draft (including Section 2.09) is in the data room."
+        }
+      },
+      {
+        "entry_id": "e843-3",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Signal s309 requires identification of any 'market flex' definitions remaining in the definitions section.",
+        "claim": "Missing audit of definitions section for residual 'market flex' terminology.",
+        "closest": "Section 2.02, which shall be in substantially the form of Exhibit B or any",
+        "closest_score": 0.357,
+        "review": {
+          "label": "absent",
+          "note": "A note about the swarm's own signal s309, not document text."
+        }
+      },
+      {
+        "entry_id": "e907",
+        "document": "comparison-template.xlsx",
+        "evidence": "NaN values in columns for draft credit agreement and commitment letter comparison.",
+        "claim": "The absence of data in section 6.0 of the comparison-template.xlsx indicates a failure to map the Term Loan B soft call provisions from the commitment letter to the draft credit agreement.",
+        "closest": "in the Credit Agreement that has no corresponding Commitment Letter term (additions) and",
+        "closest_score": 0.48,
+        "review": {
+          "label": "absent",
+          "note": "Describes empty cells in the spreadsheet; no text to pin."
+        }
+      },
+      {
+        "entry_id": "e996",
+        "document": "term-sheet.docx",
+        "evidence": "50% of Excess Cash Flow... stepdowns: >3.75x (50%), <=3.75x but >3.25x (25%), <=3.25x (0%).",
+        "claim": "Excess Cash Flow (ECF) sweep is 50% with stepdowns to 25% and 0% based on First Lien Net Leverage Ratio.",
+        "closest": "3.75x but greater than 3.25x | 25%\nLess than or equal to 3.25x | 0%\nThe Excess Cash Flow",
+        "closest_score": 0.581,
+        "review": {
+          "label": "paraphrase",
+          "note": "Restates the term sheet's ECF sweep table correctly in shorthand."
+        }
+      },
+      {
+        "entry_id": "e2044",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "Section 1.01 (Defined Terms) does not contain an entry for 'Original Issue Discount' or 'OID'.",
+        "claim": "The draft credit agreement lacks a definition for 'Original Issue Discount' (OID), creating a significant risk that fees paid to lenders could be recharacterized as OID by tax authorities or in bankruptcy proceedings.",
+        "closest": "or with respect thereto.\n(h) Defined Terms. For purposes of this Section",
+        "closest_score": 0.37,
+        "review": {
+          "label": "absent",
+          "note": "A note that §1.01 has no OID definition, not text from the document."
+        }
+      },
+      {
+        "entry_id": "e2059",
+        "document": "draft-credit-agreement.docx",
+        "evidence": "The provided text for Article I ends at the definition of 'Bail-In Legislation' and does not contain the 'Voluntary Prepayments' section (Section 2.08) where call protection is typically defined.",
+        "claim": "The draft-credit-agreement.docx does not currently define the specific soft call period or hard call premium in the provided text excerpts.",
+        "closest": "is described in the EU Bail-In Legislation Schedule, and (b) with respect to the United Kingdom, Part I of the",
+        "closest_score": 0.367,
+        "review": {
+          "label": "contradicts",
+          "note": "Says the text ends at 'Bail-In Legislation' and lacks Section 2.08; the draft contains Section 2.08."
+        }
+      },
+      {
+        "entry_id": "e2135",
+        "document": "no-flex-confirmation.eml",
+        "evidence": "Date: Mon, 02 Jun 2025 03:47:00 -0000; David Sung, Managing Director, Leveraged Finance",
+        "claim": "The no-flex confirmation was issued by David Sung, Managing Director, Leveraged Finance at Northbrook Capital Markets, LLC, on June 2, 2025.",
+        "closest": "Date: Mon, 02 Jun 2025 03:47:00 -0000",
+        "closest_score": 0.7,
+        "review": {
+          "label": "paraphrase",
+          "note": "Joins the email's Date header and signature line; both are in the email."
+        }
+      },
+      {
+        "entry_id": "e2332",
+        "document": "comparison-template.xlsx",
+        "evidence": "Section 6.0 mapping is null for hard call provision requirements.",
+        "claim": "The hard call provision is not identified in the current draft credit agreement.",
+        "closest": "through H for each provision",
+        "closest_score": 0.267,
+        "review": {
+          "label": "absent",
+          "note": "A note about the comparison template's empty mapping, not text."
+        }
+      }
+    ]
+  },
+  "runtime_ms": {
+    "import": 5290,
+    "backfill_and_baseline": 5195,
+    "recheck": 2542,
+    "total": 14744
+  }
+}

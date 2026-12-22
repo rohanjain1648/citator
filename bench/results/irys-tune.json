@@ -1,0 +1,55 @@
+{
+  "swarm_quoted_entries": 227,
+  "ground_truth": 79,
+  "dev": 40,
+  "held_out": 39,
+  "grid": {
+    "tau": [
+      0.3,
+      0.8,
+      0.05
+    ],
+    "delta": [
+      0,
+      0.2,
+      0.02
+    ],
+    "min_coverage": 0.5
+  },
+  "previous": {
+    "tau": 0.55,
+    "delta": 0.08,
+    "held_out": {
+      "tau": 0.55,
+      "delta": 0.08,
+      "anchored": 20,
+      "hits": 16,
+      "n": 39,
+      "precision": 0.8,
+      "coverage": 0.5128205128205128
+    }
+  },
+  "chosen": {
+    "tau": 0.75,
+    "delta": 0.1,
+    "dev": {
+      "tau": 0.75,
+      "delta": 0.1,
+      "anchored": 20,
+      "hits": 18,
+      "n": 40,
+      "precision": 0.9,
+      "coverage": 0.5
+    },
+    "held_out": {
+      "tau": 0.75,
+      "delta": 0.1,
+      "anchored": 15,
+      "hits": 12,
+      "n": 39,
+      "precision": 0.8,
+      "coverage": 0.38461538461538464
+    }
+  },
+  "ms": 8532
+}

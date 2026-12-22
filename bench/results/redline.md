@@ -6,21 +6,21 @@ Values are mean over seeds (min–max), in %. Lower is better for missed-stale, 
 
 | System | Missed-stale ↓ | False alarms ↓ | Trivial-edit flags | Propagation precision ↑ | Propagation recall ↑ | Relocation exact ↑ |
 |---|---|---|---|---|---|---|
-| **Citator** | 0.0 | 0.0 | 37.5 (0.0–66.7) | 64.7 (0.0–100.0) | 100.0 | 100.0 |
+| **Citator** | 0.0 | 0.0 | 36.7 (0.0–66.7) | 53.3 (0.0–100.0) | 100.0 | 100.0 |
 | B0 No check (status quo) | 100.0 | 0.0 | 0.0 | — | 0.0 | n/a |
-| B1 File hash changed | 0.0 | 100.0 | 100.0 | 3.0 (0.0–5.0) | 100.0 | n/a |
-| B2 Same line/¶ index differs | 0.0 | 62.6 (53.7–74.9) | 100.0 | 3.5 (0.0–6.3) | 100.0 | n/a |
-| B3 Containing section hash differs | 0.0 | 65.4 (63.5–66.8) | 100.0 | 3.3 (0.0–5.7) | 100.0 | n/a |
+| B1 File hash changed | 0.0 | 100.0 | 100.0 | 2.2 (0.0–5.0) | 100.0 | n/a |
+| B2 Same line/¶ index differs | 0.0 | 63.0 (54.9–73.0) | 100.0 | 2.6 (0.0–6.2) | 100.0 | n/a |
+| B3 Containing section hash differs | 0.0 | 39.9 (38.4–41.8) | 100.0 | 3.0 (0.0–6.8) | 100.0 | n/a |
 
-Citator, all seeds pooled: 16 must-flag findings (0 missed), 1961 must-not-flag (0 red), 9 trivial-edit (4 flagged), 7 in moved paragraphs (7 re-pinned to the exact expected offsets; 1961/1961 exact over all unaffected findings). Write-time pin rate 100.0%.
+Citator, all seeds pooled: 13 must-flag findings (0 missed), 1961 must-not-flag (0 red), 12 trivial-edit (5 flagged), 6 in moved paragraphs (6 re-pinned to the exact expected offsets; 1961/1961 exact over all unaffected findings). Write-time pin rate 100.0%.
 
-Trivial edits inside a quote, by kind (findings → flagged 🔴; a finding with several edits counts under each): case 1 → 0 · punct 2 → 0 · typo 4 → 4 · whitespace 2 → 0. Citator flags an edit red whenever the quoted characters no longer appear (ignoring case, quotes/dashes and whitespace), so a transposed-letter typo inside a quote is flagged; derived findings resting on it then turn 🟡, which counts against propagation precision above.
+Trivial edits inside a quote, by kind (findings → flagged 🔴; a finding with several edits counts under each): case 3 → 0 · punct 2 → 0 · typo 5 → 5 · whitespace 2 → 0. Citator flags an edit red whenever the quoted characters no longer appear (ignoring case, quotes/dashes and whitespace), so a transposed-letter typo inside a quote is flagged; derived findings resting on it then turn 🟡, which counts against propagation precision above.
 
-Amendment scenario (a later document amends one section, Article or Schedule, named the way the document names it; reference watch), all seeds pooled: "Section N" references — 24/24 findings in the amended section turned 🟡; "Article"/"Schedule" references (documents with no numbered sections) — 0/72; findings elsewhere — 0/1671 turned 🟡. The reference watch covers numbered "Section N" references only (spec §6.7); an Article- or Schedule-level amendment needs an explicit `bb_watch`.
+Amendment scenario (a later document amends one section, Article or Schedule, named the way the document names it; reference watch), all seeds pooled: "Section N" references — 40/40 findings in the amended section turned 🟡; "Article"/"Schedule" references (documents with no numbered sections) — 0/0; findings elsewhere — 0/1928 turned 🟡. The reference watch covers numbered "Section N" references only (spec §6.7); an Article- or Schedule-level amendment needs an explicit `bb_watch`.
 
 Missed must-flag findings, all seeds (0): none.
 
-Runtime: Citator 590 (441–783) ms per 1,000 findings for the re-check (one edited document).
+Runtime: Citator 1176 (1032–1419) ms per 1,000 findings for the re-check (one edited document).
 
 ## Method
 
