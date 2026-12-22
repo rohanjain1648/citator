@@ -1,12 +1,14 @@
 // Derived from @iqidis/blackboard-mcp 0.2.4 (MIT, Copyright (c) 2026 Devansh). See NOTICE.md.
 //
 // Changes from upstream: the project root is a parameter (no module-level state), there is no
-// in-process cache (every call re-reads state.json from disk), ids are allocated per board, and
-// writes go through a unique temp file + rename.
+// in-process cache (every call re-reads state.json from disk), ids are allocated per board,
+// writes go through a unique temp file + rename, and every read-modify-write holds a per-board
+// lock file (upstream's concurrent writers clobbered each other's entries).
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { randomBytes } from "node:crypto";
+import { CitatorError } from "./errors.js";
 import type { Blackboard } from "./types.js";
 
 export interface BoardListing {
@@ -54,14 +56,71 @@ function withDefaults(bb: Blackboard): Blackboard {
   return bb;
 }
 
+/** The board's state, or null when it does not exist. Corrupt JSON is a CitatorError("invalid"); the file is left untouched. */
 export function readBoard(root: string, id: string): Blackboard | null {
   if (!isValidBoardId(id)) return null;
   const f = stateFile(root, id);
   if (!existsSync(f)) return null;
-  return withDefaults(JSON.parse(readFileSync(f, "utf-8")) as Blackboard);
+  const raw = readFileSync(f, "utf-8");
+  let data: unknown;
+  try {
+    data = JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+  } catch (err) {
+    throw new CitatorError("invalid", `Blackboard ${id}: state.json is not valid JSON (${(err as Error).message}). It was left untouched; fix or restore it.`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new CitatorError("invalid", `Blackboard ${id}: state.json is not a blackboard object. It was left untouched.`);
+  }
+  return withDefaults(data as Blackboard);
 }
 
 const RETRYABLE = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+const SLEEP = new Int32Array(new SharedArrayBuffer(4));
+function sleepSync(ms: number): void {
+  Atomics.wait(SLEEP, 0, 0, ms);
+}
+
+/**
+ * Takes `<dir>/state.lock` by exclusive create, retrying with 15–60 ms jitter for up to
+ * `timeoutMs` (default 5000). A lock older than `staleMs` (default 30000) is broken.
+ * Returns the release function, which removes the lock only if it is still ours.
+ */
+export function acquireLock(dir: string, opts: { timeoutMs?: number; staleMs?: number } = {}): () => void {
+  const timeoutMs = opts.timeoutMs ?? 5000;
+  const staleMs = opts.staleMs ?? 30_000;
+  const lock = join(dir, "state.lock");
+  const token = `${process.pid} ${Date.now()} ${randomBytes(4).toString("hex")}`;
+  const deadline = Date.now() + timeoutMs;
+  mkdirSync(dir, { recursive: true });
+  for (;;) {
+    try {
+      const fd = openSync(lock, "wx");
+      try { writeSync(fd, token); } finally { closeSync(fd); }
+      return () => {
+        try {
+          if (readFileSync(lock, "utf-8") === token) rmSync(lock, { force: true });
+        } catch { /* already gone */ }
+      };
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code ?? "";
+      if (code !== "EEXIST" && !RETRYABLE.has(code)) throw err;
+    }
+    try {
+      if (Date.now() - statSync(lock).mtimeMs > staleMs) {
+        rmSync(lock, { force: true });
+        continue;
+      }
+    } catch { /* released meanwhile: retry at once */ continue; }
+    if (Date.now() >= deadline) {
+      let holder = "";
+      try { holder = readFileSync(lock, "utf-8").split(" ")[0]; } catch { /* ignore */ }
+      const who = holder === String(process.pid) ? "this process" : `another process${holder ? ` (pid ${holder})` : ""}`;
+      throw new Error(`Blackboard is locked by ${who}; gave up after ${timeoutMs} ms. Delete ${lock} if no Citator process is running.`);
+    }
+    sleepSync(15 + Math.floor(Math.random() * 46));
+  }
+}
 
 function renameWithRetry(from: string, to: string): void {
   const deadline = Date.now() + 1000;
@@ -93,12 +152,22 @@ export function writeBoardAtomic(root: string, bb: Blackboard): void {
 }
 
 export function createBoard(root: string, bb: Blackboard): void {
-  if (existsSync(stateFile(root, bb.id))) throw new Error(`Blackboard ${bb.id} already exists`);
-  writeBoardAtomic(root, bb);
+  const release = acquireLock(boardDir(root, bb.id));
+  try {
+    if (existsSync(stateFile(root, bb.id))) throw new Error(`Blackboard ${bb.id} already exists`);
+    writeBoardAtomic(root, bb);
+  } finally {
+    release();
+  }
 }
 
+/** Tail of the in-process queue per board directory: calls in one process take turns. */
+const queues = new Map<string, Promise<unknown>>();
+
 /**
- * Runs `fn` against the board's current on-disk state and saves it afterwards if `fn` changed it.
+ * Lock, re-read state.json, run `fn`, save only if `fn` changed the state, unlock.
+ * Calls on the same board within one process are queued first (a synchronous file lock held
+ * across `await` would otherwise block the event loop against itself).
  * Returns `{ found: false }` when the board does not exist.
  */
 export async function withBoard<T>(
@@ -106,12 +175,28 @@ export async function withBoard<T>(
   id: string,
   fn: (bb: Blackboard) => T | Promise<T>,
 ): Promise<{ found: false } | { found: true; value: T }> {
-  const bb = readBoard(root, id);
-  if (!bb) return { found: false };
-  const before = JSON.stringify(bb);
-  const value = await fn(bb);
-  if (JSON.stringify(bb) !== before) writeBoardAtomic(root, bb);
-  return { found: true, value };
+  if (!isValidBoardId(id) || !existsSync(stateFile(root, id))) return { found: false };
+  const dir = boardDir(root, id);
+  const prev = queues.get(dir) ?? Promise.resolve();
+  const run = prev.catch(() => undefined).then(async () => {
+    const release = acquireLock(dir);
+    try {
+      const bb = readBoard(root, id);
+      if (!bb) return { found: false } as const;
+      const before = JSON.stringify(bb);
+      const value = await fn(bb);
+      if (JSON.stringify(bb) !== before) writeBoardAtomic(root, bb);
+      return { found: true, value } as const;
+    } finally {
+      release();
+    }
+  });
+  queues.set(dir, run);
+  try {
+    return await run;
+  } finally {
+    if (queues.get(dir) === run) queues.delete(dir);
+  }
 }
 
 export function listBoards(root: string): BoardListing[] {
