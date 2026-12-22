@@ -122,10 +122,16 @@ export type Status = "current" | "moved" | "changed" | "removed" | "suspect" | "
 export type Flag = "green" | "blue" | "red" | "yellow" | "grey";
 
 export interface Locator {
+  /** 1-based lines (docx: paragraphs) of the normalized text. */
   line_start: number;
   line_end: number;
+  /** pdf: 1-based page, and the line within that page. */
   page?: number;
+  page_line?: number;
+  /** xlsx: sheet name and 1-based row. */
   sheet?: string;
+  row?: number;
+  /** Innermost section: its number ("2.06") or, without one, its title. */
   section?: string;
 }
 
@@ -148,7 +154,10 @@ export interface Receipt {
   start: number;
   end: number;
   locator: Locator;
-  /** Quote receipts: sha256(quote). Section receipts: sha256(loose(section text)). */
+  /** Section receipts: the heading title and number, used to re-find the section. */
+  section_title?: string;
+  section_number?: string;
+  /** Quote receipts: sha256(quote). Section receipts: sectionHash() (loose text, heading number removed). */
   quote_hash: string;
   doc_version: number;
   doc_content_hash: string;

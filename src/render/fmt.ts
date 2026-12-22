@@ -215,12 +215,14 @@ function timeAgo(iso: string): string {
 export function renderAddDocument(
   docId: string, name: string, textLength: number,
   sections: string[], allDocs: Document[], summary: BbSummary, bb: Blackboard,
+  extra: string[] = [],
 ): string {
   const lines = [
     boxTop("Blackboard MCP", "bb_add_document"),
     boxLine(`✓ Registered document ${docId}`),
     boxLine(`Name: ${truncate(name, BOX_W - 12)}`),
     boxLine(`Size: ${textLength.toLocaleString()} chars`),
+    ...extra.map(x => boxLine(truncate(x, BOX_W - 4))),
     boxMid("Sections"),
   ];
   if (sections.length === 0) {
@@ -245,6 +247,8 @@ export function renderAddDocument(
 export function renderAddEntries(
   newEntries: Entry[], newSignals: Signal[],
   bb: Blackboard,
+  receiptLines: Map<string, string> = new Map(),
+  rejected: { index: number; reason: string }[] = [],
 ): string {
   const disputedByNew = bb.entries.filter(e => e.status === "disputed" && newEntries.some(ne =>
     ne.contradicts_entries.includes(e.id)));
@@ -276,10 +280,17 @@ export function renderAddEntries(
         lines.push(boxLine(`     evidence: "${truncate(e.source.evidence, BOX_W - 20)}"`));
       }
     }
+    const receipt = receiptLines.get(e.id);
+    if (receipt) lines.push(boxLine(`     ${truncate(receipt, BOX_W - 10)}`));
     const edges = edgeStr(e);
     if (edges) lines.push(boxLine(`     edges: ${edges}`));
     if (e.tags.length) lines.push(boxLine(`     tags: ${e.tags.join(", ")}`));
     lines.push(boxLine(""));
+  }
+
+  if (rejected.length) {
+    lines.push(boxMid("Rejected (strict mode)"));
+    for (const r of rejected) lines.push(boxLine(`✗ entry #${r.index + 1}: ${truncate(r.reason, BOX_W - 18)}`));
   }
 
   if (newSignals.length) {

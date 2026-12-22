@@ -24,6 +24,9 @@ import {
 import { renderMermaidDiagram } from "../render/mermaid.js";
 import { renderBlackboardExportHtml } from "../render/html.js";
 import { VERSION } from "../version.js";
+import { CitatorError } from "../errors.js";
+import { makeCtx } from "../board/context.js";
+import { registerDocument } from "../board/documents.js";
 
 export interface ServerOptions {
   /** Project root; boards live in <root>/.blackboard/. */
@@ -83,6 +86,16 @@ function errorResult(msg: string): ToolResult {
 }
 
 const NOT_FOUND = "Blackboard not found";
+
+/** Expected failures (CitatorError: bad path, unsupported or corrupt file, corrupt state) become error results. */
+async function guarded(fn: () => Promise<ToolResult>): Promise<ToolResult> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof CitatorError) return errorResult(err.message);
+    throw err;
+  }
+}
 
 export function createServer(opts: ServerOptions): McpServer {
   const root = resolve(opts.root);
@@ -174,45 +187,40 @@ export function createServer(opts: ServerOptions): McpServer {
   server.registerTool(
     "bb_add_document",
     {
-      description: "Register a document's text on the blackboard for provenance tracking. Read the document yourself first, then pass the text here.",
+      description: "Register a document on the blackboard for provenance tracking. Prefer `path` (a project file): Citator extracts the text itself and detects later changes. Re-registering the same path or name adds a new version.",
       inputSchema: {
         blackboard_id: z.string().describe("The blackboard ID."),
         name: z.string().describe("Document name or file path."),
-        text: z.string().describe("The full document text."),
+        text: z.string().optional().describe("The full document text (optional when `path` is given)."),
+        path: z.string().optional().describe("Project-relative or absolute path of the file; Citator extracts its text (docx, xlsx, eml, pdf, text, code)."),
         sections: z.array(z.string()).optional().describe("Section headings found in the document."),
       },
     },
-    async ({ blackboard_id, name, text, sections }) =>
-      onBoard(blackboard_id, bb => {
-        const docId = `doc_${bb.documents.length + 1}`;
-        const detectedSections = sections ? [...sections] : [];
-        if (detectedSections.length === 0) {
-          const headerPattern = /^#{1,4}\s+(.+)$/gm;
-          let match;
-          while ((match = headerPattern.exec(text)) !== null) {
-            detectedSections.push(match[1].trim());
-          }
-        }
-        const doc: Document = {
-          id: docId,
-          name,
-          text,
-          sections: detectedSections,
-          sections_read: [],
-          read_status: "unread",
-        };
-        bb.documents.push(doc);
-
-        const payload = {
-          doc_id: docId,
-          name,
-          text_length: text.length,
+    async ({ blackboard_id, name, text, path, sections }) => {
+      if (text === undefined && !path) return errorResult("Provide text or path");
+      return guarded(() => onBoard(blackboard_id, async bb => {
+        const r = await registerDocument(makeCtx(root, bb), bb, { name, text, path, sections });
+        const doc = r.doc;
+        const payload: Record<string, unknown> = {
+          doc_id: doc.id,
+          name: doc.name,
+          text_length: doc.text.length,
           sections: doc.sections,
           summary: bbSummary(bb),
+          version: doc.version,
+          created: r.created,
+          new_version: r.newVersion,
         };
-
-        return toolResult(payload, renderAddDocument(docId, name, text.length, doc.sections, bb.documents, bbSummary(bb), bb));
-      }),
+        if (doc.path) payload.path = doc.path;
+        if (doc.kind) payload.kind = doc.kind;
+        if (r.warnings.length) payload.warnings = r.warnings;
+        const extra = [
+          `Version: v${doc.version}${r.created ? "" : r.newVersion ? " (new version)" : " (unchanged)"}${doc.path ? `  ·  path: ${doc.path}` : "  ·  detached (no path)"}`,
+          ...r.warnings.map(w => `⚠ ${w}`),
+        ];
+        return toolResult(payload, renderAddDocument(doc.id, doc.name, doc.text.length, doc.sections, bb.documents, bbSummary(bb), bb, extra));
+      }));
+    },
   );
 
   // ── Tool: bb_add_entries ──────────────────────────────────────────────
@@ -240,6 +248,7 @@ export function createServer(opts: ServerOptions): McpServer {
             contradicts_entries: z.array(z.string()).optional().describe("Entry IDs this contradicts."),
             supersedes_entries: z.array(z.string()).optional().describe("Entry IDs this supersedes."),
             addresses_signals: z.array(z.string()).optional().describe("Signal IDs this resolves."),
+            derived_from: z.array(z.string()).optional().describe("Entry IDs this finding rests on (its premises). If a premise goes stale, this entry is flagged suspect."),
           })),
           z.string().describe("JSON array of entry objects (legacy string format)."),
         ]).describe("Array of entry objects, or a JSON string encoding such an array."),
@@ -261,15 +270,18 @@ export function createServer(opts: ServerOptions): McpServer {
         rawEntries = entries;
       }
 
-      return onBoard(blackboard_id, bb => {
-        const { newEntries, newSignals } = addEntriesToBb(bb, rawEntries, worker_id || "agent");
-        const payload = {
-          created_entries: newEntries.map(entryDict),
-          new_signals: newSignals.map(signalDict),
+      return guarded(() => onBoard(blackboard_id, async bb => {
+        const r = await addEntriesToBb(bb, rawEntries, worker_id || "agent", makeCtx(root, bb));
+        const payload: Record<string, unknown> = {
+          created_entries: r.newEntries.map(entryDict),
+          new_signals: r.newSignals.map(signalDict),
           summary: bbSummary(bb),
+          receipts: r.receipts.map(({ index, entry_id, status, line, warnings }) => ({ index, entry_id, status, line, warnings })),
         };
-        return toolResult(payload, renderAddEntries(newEntries, newSignals, bb));
-      });
+        if (r.rejected.length) payload.rejected = r.rejected;
+        const lines = new Map(r.receipts.filter(x => x.entry_id).map(x => [x.entry_id!, x.line]));
+        return toolResult(payload, renderAddEntries(r.newEntries, r.newSignals, bb, lines, r.rejected));
+      }));
     },
   );
 

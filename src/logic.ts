@@ -2,6 +2,8 @@
 
 import type { Blackboard, Entry, Signal, EntrySource, BbSummary } from "./types.js";
 import { nextEntryId, nextSignalId } from "./store.js";
+import type { BoardCtx } from "./board/context.js";
+import { attachReceipt, type ReceiptOutcome } from "./board/receipts.js";
 
 export function bbSummary(bb: Blackboard): BbSummary {
   const active = bb.entries.filter(e => e.status === "active");
@@ -20,12 +22,27 @@ export function bbSummary(bb: Blackboard): BbSummary {
   };
 }
 
-export function addEntriesToBb(bb: Blackboard, rawEntries: unknown[], workerId: string): { newEntries: Entry[]; newSignals: Signal[] } {
+export interface AddEntriesResult {
+  newEntries: Entry[];
+  newSignals: Signal[];
+  /** One per processed entry (in input order) when a ctx is given; empty otherwise. */
+  receipts: (ReceiptOutcome & { index: number; entry_id?: string })[];
+  /** Strict mode: entries left out because their evidence was not found. */
+  rejected: { index: number; reason: string }[];
+}
+
+/**
+ * Upstream semantics plus Citator: `derived_from`, and — when `ctx` is given — a write-time
+ * receipt per entry. In strict mode, entries whose evidence can't be found are left out.
+ */
+export async function addEntriesToBb(bb: Blackboard, rawEntries: unknown[], workerId: string, ctx?: BoardCtx): Promise<AddEntriesResult> {
   const validTypes = new Set(["observation", "analysis", "calculation", "strategy", "gap"]);
   const newEntries: Entry[] = [];
   const newSignals: Signal[] = [];
+  const receipts: AddEntriesResult["receipts"] = [];
+  const rejected: AddEntriesResult["rejected"] = [];
 
-  for (const raw of rawEntries) {
+  for (const [index, raw] of rawEntries.entries()) {
     if (typeof raw !== "object" || raw === null) continue;
     const ed = raw as Record<string, unknown>;
 
@@ -67,6 +84,18 @@ export function addEntriesToBb(bb: Blackboard, rawEntries: unknown[], workerId: 
       supersedes_entries: strList(ed.supersedes_entries),
       addresses_signals: strList(ed.addresses_signals),
     };
+    const derived = strList(ed.derived_from);
+    if (derived.length) entry.derived_from = derived;
+
+    if (ctx) {
+      const outcome = await attachReceipt(ctx, bb, entry, ed);
+      if (ctx.strict && outcome.status === "unverified") {
+        rejected.push({ index, reason: outcome.line });
+        receipts.push({ ...outcome, status: "rejected", line: `✗ rejected (strict): ${outcome.line.replace(/^⚠ /, "")}`, index });
+        continue;
+      }
+      receipts.push({ ...outcome, index, entry_id: entry.id });
+    }
 
     bb.entries.push(entry);
     newEntries.push(entry);
@@ -121,7 +150,7 @@ export function addEntriesToBb(bb: Blackboard, rawEntries: unknown[], workerId: 
     }
   }
 
-  return { newEntries, newSignals };
+  return { newEntries, newSignals, receipts, rejected };
 }
 
 export function entryDict(e: Entry): Record<string, unknown> {
@@ -137,6 +166,7 @@ export function entryDict(e: Entry): Record<string, unknown> {
   if (e.contradicts_entries.length) d.contradicts_entries = e.contradicts_entries;
   if (e.supersedes_entries.length) d.supersedes_entries = e.supersedes_entries;
   if (e.addresses_signals.length) d.addresses_signals = e.addresses_signals;
+  if (e.derived_from?.length) d.derived_from = e.derived_from;
   return d;
 }
 
