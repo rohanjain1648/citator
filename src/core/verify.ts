@@ -182,7 +182,22 @@ export function verifyQuote(
     return { status: "current", reason: "reformatted", start: m.start, end: m.end };
   }
 
-  const cands = occurrences(newText, quote).filter(c => insertedOnly(segs, c, c + quote.length));
+  let cands = occurrences(newText, quote).filter(c => insertedOnly(segs, c, c + quote.length));
+  // Near-duplicate boilerplate can make the aligner pair parts of a passage with look-alike text,
+  // so a moved copy is not "inserted only" and a re-wrapped one has a garbled window. A quote that
+  // matches exactly once in each version (verbatim, or ignoring case, punctuation and line
+  // breaks, with the same numbers) is still the same text: in place → current, else moved.
+  if (cands.length === 0) {
+    const was = findQuote(oldText, quote, { checkNumbers: true });
+    const now = findQuote(newText, quote, { checkNumbers: true });
+    const sure = (h: typeof now) => h.found && (h.method === "exact" || h.method === "loose") && h.occurrences === 1;
+    if (sure(was) && sure(now) && now.found) {
+      const inPlace = now.start < m.end + 1 && now.end > m.start - 1;
+      if (inPlace) return { status: "current", reason: now.method === "exact" ? "shifted" : "reformatted", start: now.start, end: now.end };
+      if (now.method === "exact") cands = [now.start];
+      else return { status: "moved", reason: "moved", start: now.start, end: now.end };
+    }
+  }
   if (cands.length > 0) {
     const old = contextAround(oldText, start, end);
     let best = { c: cands[0], score: -1 };

@@ -103,6 +103,35 @@ describe("verifyQuote", () => {
     expect(v.new_text).toContain("$75,000");
   });
 
+  test("boilerplate line moved next to a re-wrapped look-alike → moved to the exact place (RedlineBench seed 3)", () => {
+    const q = "Definitions paragraph 8 sets out general terms that apply to the parties and their permitted assigns.";
+    const f1 = "Fees paragraph 1 sets out general terms that apply to the parties and their permitted assigns.";
+    const edited = AGREEMENT.replace(`${q}\n`, "").replace(`${f1}\n`, `${f1.replace("the parties", "the\nparties")}\n${q}\n`);
+    const start = AGREEMENT.indexOf(q);
+    const v = verifyQuote({ start, end: start + q.length, quote: q }, AGREEMENT, edited);
+    expect(v).toMatchObject({ status: "moved", start: edited.indexOf(q), end: edited.indexOf(q) + q.length });
+  });
+
+  test("boilerplate sentence with a new sentence appended right after it → current, not moved", () => {
+    const q = "Fees paragraph 2 sets out general terms that apply to the parties and their permitted assigns.";
+    const f1 = "Fees paragraph 1 sets out general terms that apply to the parties and their permitted assigns.";
+    const edited = AGREEMENT.replace(q, `${q} The foregoing shall not apply to any Permitted Lien.`).replace(f1, f1.replace("the parties", "the\nparties"));
+    const start = AGREEMENT.indexOf(q);
+    const v = verifyQuote({ start, end: start + q.length, quote: q }, AGREEMENT, edited);
+    expect(v).toMatchObject({ status: "current", start: edited.indexOf(q), end: edited.indexOf(q) + q.length });
+  });
+
+  test("quote re-wrapped next to a moved look-alike line → current (reformatted), not red", () => {
+    const q8 = "Definitions paragraph 8 sets out general terms that apply to the parties and their permitted assigns.";
+    const f1 = "Fees paragraph 1 sets out general terms that apply to the parties and their permitted assigns.";
+    const quote = "Fees paragraph 1 sets out general terms that apply to the parties and their permitted";
+    const edited = AGREEMENT.replace(`${q8}\n`, "").replace(`${f1}\n`, `${f1.replace("the parties", "the\nparties")}\n${q8}\n`);
+    const start = AGREEMENT.indexOf(quote);
+    const v = verifyQuote({ start, end: start + quote.length, quote }, AGREEMENT, edited);
+    expect(v.status).toBe("current");
+    expect(edited.slice(v.start, v.end).replace(/\s+/g, " ")).toBe(quote);
+  });
+
   test("moved and edited inside quote → changed with new passage", () => {
     const edited = AGREEMENT.replace(S206 + "\n", "") + "\n" + S206.replace("$50,000", "$60,000");
     const v = verifyQuote(r, AGREEMENT, edited);
