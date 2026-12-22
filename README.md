@@ -107,7 +107,10 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Every number comes from a reproducible benchmark with its denominators and failures; see [RESULTS.md](RESULTS.md).
 
 - **Upstream compatibility.** Blackboard MCP's own end-to-end workflow test passes against Citator (50/50 checks). The only changes are the server path and "≥ 14 tools".
-- **RedlineBench.** Seeded findings on pinned public [Harvey LAB](https://github.com/harveyai/harvey-labs) agreements, scripted redlines with an exact edit log, and four baselines (no check, file hash, line diff, section hash).
+- **RedlineBench.** Seeded findings on 10 pinned public [Harvey LAB](https://github.com/harveyai/harvey-labs) agreements, scripted redlines with an exact edit log, 5 seeds, four baselines (no check, file hash, line diff, section hash).
+  - 12 edits per document: Citator flagged 16/16 changed findings, raised 0 false 🔴 on 1,961 unchanged ones, and re-pinned all 1,961 to the exact new offsets. The line-diff and section-hash baselines raised false alarms on 63% and 65% of unchanged findings.
+  - 120 edits per document: 115/116 changed findings flagged, 0 false 🔴 on 1,781. The one miss is listed in RESULTS.md: a whole sentence deleted right before an intact quote.
+  - Amendments: a later document saying "Section N … is hereby amended" turned 48/48 findings in that section 🟡 (both settings pooled) and 0 of 3,267 findings elsewhere.
 - **Irys replay.** Irys's own credit-agreement swarm blackboard (2,400 entries) imported, backfilled and put through a business redline.
 
 ## How it compares
@@ -127,6 +130,7 @@ limpet is the right tool for AST-level code memory; Citator does not anchor to s
 - **Fresh evidence doesn't prove a conclusion.** Citator tells you a finding's evidence changed. It does not judge whether the conclusion still follows; that stays with the agent and you.
 - **Extraction is best-effort for PDFs.** Scanned PDFs have no text. Layout-heavy PDFs may re-flow between versions, which shows up as 🔴 or 🔵.
 - **A paraphrased finding with no quote** can only be anchored by `bb_backfill`, which accepts a match only when one sentence clearly wins. Otherwise the finding stays ⚪.
+- **Reference watches read "Section N" references only.** An amendment that names an Article or a Schedule ("Article VII is hereby amended") does not turn findings 🟡 by itself; add an explicit `bb_watch` for those.
 - **Trivial edits inside a quote are flagged.** A typo fix inside a quoted sentence turns the finding 🔴 because the quoted characters changed. Case, punctuation-spacing and line-wrap changes do not.
 
 ## Credits

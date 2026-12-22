@@ -150,16 +150,30 @@ export function mutate(text: string, rng: Rng, sections: Section[], n = 12): { t
   return { text: out, log };
 }
 
-/** A short amendment that amends one numbered section (for reference watches). */
-export function amendment(sections: Section[], rng: Rng): { text: string; section: string } {
-  const numbered = sections.filter((s) => s.number && /^\d+\.\d+$/.test(s.number));
-  const s = rng.pick(numbered.length ? numbered : sections);
-  const num = s.number ?? "1.01";
+const titleCase = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+
+/** How the amendment names its target: "Section 2.06", "Article VII" or "Schedule C". */
+export type RefForm = "section" | "article" | "schedule";
+
+/** A short amendment that amends one numbered section, Article or Schedule (for reference watches),
+ * named with the word the document itself uses. Null when nothing has a number. */
+export function amendment(sections: Section[], rng: Rng): { text: string; section: string; form: RefForm } | null {
+  const withNumber = sections.filter((s) => s.number);
+  const dotted = withNumber.filter((s) => /^\d+\.\d+$/.test(s.number!));
+  const pool = dotted.length ? dotted : withNumber;
+  if (pool.length === 0) return null; // nothing a reference could name
+  const s = rng.pick(pool);
+  const num = s.number!;
+  const form: RefForm = s.kind === "article" ? "article" : s.kind === "schedule" ? "schedule" : "section";
+  const word = form === "article" ? "Article"
+    : form === "schedule" ? titleCase(/^(schedule|exhibit|annex|appendix)/i.exec(s.title)?.[1] ?? "Schedule")
+    : "Section";
   return {
     section: num,
+    form,
     text: [
       "FIRST AMENDMENT",
-      `Section 1. Amendment. Section ${num} of the Agreement is hereby amended and restated in its entirety as set forth in Annex A.`,
+      `Section 1. Amendment. ${word} ${num} of the Agreement is hereby amended and restated in its entirety as set forth in Annex A.`,
       "Section 2. Effectiveness. This Amendment shall become effective upon execution by the parties.",
     ].join("\n"),
   };

@@ -35,10 +35,10 @@ interface Counts {
   derived_pos: number; derived_tp: number; derived_fp: number;
   moved: number; moved_exact: number;
   unaffected: number; unaffected_exact: number;
-  amended: number; amended_yellow: number; outside: number; outside_yellow: number;
+  amended: number; amended_yellow: number; amended_other: number; amended_other_yellow: number; outside: number; outside_yellow: number;
   pinned: number; findings: number; ms: number;
 }
-const zero = (): Counts => ({ must_flag: 0, missed: 0, must_not: 0, false_alarm: 0, trivial: 0, trivial_flagged: 0, derived_pos: 0, derived_tp: 0, derived_fp: 0, moved: 0, moved_exact: 0, unaffected: 0, unaffected_exact: 0, amended: 0, amended_yellow: 0, outside: 0, outside_yellow: 0, pinned: 0, findings: 0, ms: 0 });
+const zero = (): Counts => ({ must_flag: 0, missed: 0, must_not: 0, false_alarm: 0, trivial: 0, trivial_flagged: 0, derived_pos: 0, derived_tp: 0, derived_fp: 0, moved: 0, moved_exact: 0, unaffected: 0, unaffected_exact: 0, amended: 0, amended_yellow: 0, amended_other: 0, amended_other_yellow: 0, outside: 0, outside_yellow: 0, pinned: 0, findings: 0, ms: 0 });
 const add = (a: Counts, b: Counts) => { for (const k of Object.keys(a) as (keyof Counts)[]) a[k] += b[k]; };
 
 function score(c: Counts, obs: SeedFinding[], truth: Map<string, Truth>, pred: Map<string, boolean>, derived: { id: string; premises: string[] }[], dpred: Map<string, boolean>) {
@@ -55,7 +55,7 @@ function score(c: Counts, obs: SeedFinding[], truth: Map<string, Truth>, pred: M
   }
 }
 
-async function citatorRun(v1: string, v2: string, obs: SeedFinding[], derived: { id: string; premises: string[]; content: string }[], log: Mutation[], amend: { text: string; section: string }, truth: Map<string, Truth>): Promise<Counts> {
+async function citatorRun(v1: string, v2: string, obs: SeedFinding[], derived: { id: string; premises: string[]; content: string }[], log: Mutation[], amend: { text: string; section: string; form: string } | null, truth: Map<string, Truth>): Promise<Counts> {
   const c = zero();
   const root = mkdtempSync(join(tmpdir(), "redline-"));
   try {
@@ -102,6 +102,10 @@ async function citatorRun(v1: string, v2: string, obs: SeedFinding[], derived: {
             if (process.env.REDLINE_DEBUG && k === "whitespace" && (st === "changed" || st === "removed")) console.log("WS-FLAG", JSON.stringify({ quote: f.quote, reason: e.freshness?.reason, new_text: e.freshness?.new_text, edits: log.filter((m) => m.old[1] >= f.start - 2 && m.old[0] <= f.end + 2).map((m) => [m.kind, m.old, m.oldText.slice(0, 40), m.newText.slice(0, 40)]) }));
           }
         }
+        if (t === "must_flag" && !(st === "changed" || st === "removed")) {
+          const edit = log.find((m) => m.old[1] >= f.start - 1 && m.old[0] <= f.end + 1 && m.kind !== "move");
+          missLog.push({ quote: f.quote, status: `${st ?? "none"} (${e.freshness?.reason ?? ""})`, edit: edit ? `${edit.kind} [${edit.old[0]}, ${edit.old[1]}) vs quote [${f.start}, ${f.end}): ${JSON.stringify(edit.oldText.slice(-60))} → ${JSON.stringify(edit.newText.slice(0, 60))}` : "?" });
+        }
         if (process.env.REDLINE_DEBUG && t === "must_flag" && !(st === "changed" || st === "removed")) {
           console.log("MISSED", JSON.stringify({ quote: f.quote, span: [f.start, f.end], pin: pinOf.get(f.id), st, reason: e.freshness?.reason, near: log.filter((m) => m.old[1] >= f.start - 2 && m.old[0] <= f.end + 2).map((m) => ({ k: m.kind, old: m.old, o: m.oldText.slice(0, 80), n: m.newText.slice(0, 80) })) }, null, 1));
         }
@@ -120,6 +124,7 @@ async function citatorRun(v1: string, v2: string, obs: SeedFinding[], derived: {
           c.moved++; // flagged or lost: not exact
           c.unaffected++;
         } else if (t === "must_not_flag") {
+          if (process.env.REDLINE_DEBUG) console.log("NOT-CURRENT", JSON.stringify({ st, reason: e.freshness?.reason, quote: f.quote.slice(0, 70) }));
           c.unaffected++;
         }
       }
@@ -129,6 +134,8 @@ async function citatorRun(v1: string, v2: string, obs: SeedFinding[], derived: {
     c.findings += obs.length + derived.length;
 
     // Amendment scenario: a later document amends one section → findings in it turn 🟡.
+    // Skipped for documents with no numbered section (nothing a reference could name).
+    if (amend) {
     writeFileSync(join(root, "amendment.txt"), amend.text);
     await withBoard(root, "bench", async (bb) => {
       const ctx = boardCtx(root, bb);
@@ -141,9 +148,12 @@ async function citatorRun(v1: string, v2: string, obs: SeedFinding[], derived: {
         if (!e.receipt || before.get(e.id) !== "current" && before.get(e.id) !== "moved") continue;
         const sec = s2.find((s) => s.start <= e.receipt!.start && e.receipt!.start < s.end && s.number === amend.section);
         const yellow = e.freshness?.status === "suspect";
-        if (sec) { c.amended++; if (yellow) c.amended_yellow++; } else { c.outside++; if (yellow) c.outside_yellow++; }
+        if (sec && !yellow && process.env.REDLINE_DEBUG) console.log("AMEND-MISS", amend.section, JSON.stringify({ sec: [sec.number, sec.title, sec.start, sec.end], rs: e.receipt!.start, label: (e.receipt as any).section ?? (e as any).section, fr: e.freshness, q: f.quote.slice(0, 60) }));
+        if (sec && amend.form !== "section") { c.amended_other++; if (yellow) c.amended_other_yellow++; }
+        else if (sec) { c.amended++; if (yellow) c.amended_yellow++; } else { c.outside++; if (yellow) c.outside_yellow++; }
       }
     });
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -176,6 +186,9 @@ async function corpus(dir?: string): Promise<{ name: string; text: string }[]> {
   return out;
 }
 
+/** Every must-flag finding Citator did not flag, for the report (all seeds). */
+const missLog: { quote: string; status: string; edit: string }[] = [];
+
 const pct = (a: number, b: number) => (b ? (100 * a) / b : NaN);
 
 export function metrics(c: Counts) {
@@ -189,6 +202,7 @@ export function metrics(c: Counts) {
     prop_recall: pct(c.derived_tp, c.derived_pos),
     amend_recall: pct(c.amended_yellow, c.amended),
     amend_false: pct(c.outside_yellow, c.outside),
+    amend_other_recall: pct(c.amended_other_yellow, c.amended_other),
     pin_rate: pct(c.pinned, c.must_flag + c.must_not + c.trivial),
     ms_per_1k: (c.ms / Math.max(1, c.findings)) * 1000,
   };
@@ -236,9 +250,11 @@ async function main() {
   const totalsAll = Object.fromEntries(systems.map((s) => { const t = zero(); perSeed[s].forEach((c) => add(t, c)); return [s, t]; }));
   mkdirSync(outDir, { recursive: true });
   const config = { seeds, findings_per_doc: n, derived_per_doc: nd, mutations_per_doc: nm, documents: docs.map((d) => d.name), corpus: corpusDir ? "local" : `harvey-labs@${manifest().sha}` };
-  writeFileSync(join(outDir, corpusDir ? "redline-local.json" : "redline.json"), `${JSON.stringify({ config, summary, totals: totalsAll }, null, 2)}\n`);
-  writeFileSync(join(outDir, corpusDir ? "redline-local.md" : "redline.md"), renderMd(config, summary, totalsAll));
-  console.log(`Wrote ${join(outDir, corpusDir ? "redline-local.md" : "redline.md")}`);
+  const tag = opt("--tag", "");
+  const base = `${corpusDir ? "redline-local" : "redline"}${tag ? `-${tag}` : ""}`;
+  writeFileSync(join(outDir, `${base}.json`), `${JSON.stringify({ config, summary, totals: totalsAll }, null, 2)}\n`);
+  writeFileSync(join(outDir, `${base}.md`), renderMd(config, summary, totalsAll));
+  console.log(`Wrote ${join(outDir, `${base}.md`)}`);
 }
 
 function renderMd(config: Record<string, unknown>, s: Record<string, Record<string, { mean: number; min: number; max: number }>>, totals: Record<string, Counts>): string {
@@ -261,7 +277,9 @@ Citator, all seeds pooled: ${c.must_flag} must-flag findings (${c.missed} missed
 
 Trivial edits inside a quote, by kind (findings → flagged 🔴; a finding with several edits counts under each): ${Object.entries(trivialKinds).sort().map(([k, [n, r]]) => `${k} ${n} → ${r}`).join(" · ") || "none"}. Citator flags an edit red whenever the quoted characters no longer appear (ignoring case, quotes/dashes and whitespace), so a transposed-letter typo inside a quote is flagged; derived findings resting on it then turn 🟡, which counts against propagation precision above.
 
-Amendment scenario (a later document amends one section; reference watch): ${f(s.Citator.amend_recall)}% of findings in the amended section turned 🟡; ${f(s.Citator.amend_false)}% of findings elsewhere did.
+Amendment scenario (a later document amends one section, Article or Schedule, named the way the document names it; reference watch), all seeds pooled: "Section N" references — ${c.amended_yellow}/${c.amended} findings in the amended section turned 🟡; "Article"/"Schedule" references (documents with no numbered sections) — ${c.amended_other_yellow}/${c.amended_other}; findings elsewhere — ${c.outside_yellow}/${c.outside} turned 🟡. The reference watch covers numbered "Section N" references only (spec §6.7); an Article- or Schedule-level amendment needs an explicit \`bb_watch\`.
+
+Missed must-flag findings, all seeds (${missLog.length}): ${missLog.length ? "\n\n" + missLog.map((m) => `- "${m.quote}" — Citator: ${m.status}; edit: ${m.edit}`).join("\n") : "none."}
 
 Runtime: Citator ${f(s.Citator.ms_per_1k, 0)} ms per 1,000 findings for the re-check (one edited document).
 
@@ -269,7 +287,7 @@ Runtime: Citator ${f(s.Citator.ms_per_1k, 0)} ms per 1,000 findings for the re-c
 
 - Findings: verbatim quotes of 6–30 words, stratified across each document and weighted toward sentences with numbers or defined terms; derived findings rest on 2–4 of them.
 - Edits: value changes, sentence deletions and insertions, paragraph moves, section renumbering, and trivial edits (case, punctuation, whitespace, transposed letters), logged with exact offsets.
-- Ground truth comes only from the edit log: a value change, deletion or renumbering touching a quote or its edge characters must flag it, as must an insertion strictly inside it; a sentence appended right after an unchanged quote, and a moved paragraph, must not; case/punctuation/whitespace/typo edits are reported separately as trivial. A derived finding must turn 🟡 when any premise must flag.
+- Ground truth comes only from the edit log: a value change, deletion or renumbering touching a quote or its edge characters must flag it, as must an insertion strictly inside it; a sentence appended right after an unchanged quote, and a moved paragraph, must not; case/punctuation/whitespace/typo edits are reported separately as trivial. A derived finding must turn 🟡 when any premise must flag. The edge rule is deliberately strict: a deletion that ends exactly at a quote's first character counts as must-flag even when every quoted character survives (a deleted "not " right before a quote would change its meaning), and Citator, which checks the quoted characters, does not flag the case where a whole preceding sentence was removed; any such miss is listed below.
 - Relocation exactness compares the re-pinned offsets with the offsets predicted by mapping Citator's own write-time pin through the edit log.
 - All systems see the same extracted text (each .docx extracted once to text; v1 and v2 are text files). Extraction is tested separately.
 - Baselines: B0 never flags; B1 flags everything when the file hash changes; B2 flags when the line at the same index differs; B3 flags when the containing section's hash differs or the section is gone. Baselines propagate a flag to derived findings when any premise is flagged.

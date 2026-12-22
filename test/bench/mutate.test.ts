@@ -104,7 +104,22 @@ describe("RedlineBench mutations and ground truth", () => {
 
   test("amendment amends a numbered section of the agreement", () => {
     const a = amendment(sections, makeRng(5));
-    expect(a.text).toMatch(/Section \d+\.\d+ of the .* is hereby amended/);
-    expect(sections.map((s) => s.number)).toContain(a.section);
+    expect(a!.text).toMatch(/Section \d+\.\d+ of the .* is hereby amended/);
+    expect(sections.map((s) => s.number)).toContain(a!.section);
+  });
+
+  test("amendment names an Article or Schedule with its own word, not 'Section'", () => {
+    const art = amendment(detectSections("ARTICLE II\nTHE LOANS\nThe Lenders agree to lend.\n\nARTICLE III\nREPRESENTATIONS\nEach party represents.\n"), makeRng(1))!;
+    expect(art.form).toBe("article");
+    expect(art.text).toMatch(/Article (II|III) of the Agreement is hereby amended/);
+    const sch = amendment(detectSections("Main terms here.\n\nSCHEDULE C\nExisting indebtedness listed below.\n"), makeRng(1))!;
+    expect(sch).toMatchObject({ form: "schedule", section: "C" });
+    expect(sch.text).toMatch(/Schedule C of the Agreement is hereby amended/);
+    expect(amendment(sections, makeRng(5))!.form).toBe("section");
+  });
+
+  test("amendment is null for a document with no numbered sections", () => {
+    expect(amendment([], makeRng(5))).toBeNull();
+    expect(amendment([{ number: undefined, title: "Recitals", start: 0, end: 10 } as any], makeRng(5))).toBeNull();
   });
 });

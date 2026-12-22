@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const parts = [
   ["redline.md", "RedlineBench (P1)", "npx tsx bench/harvey/fetch.ts && npx tsx bench/redline/run.ts --seeds 5"],
+  ["redline-dense.md", "RedlineBench, dense edits (P1, 120 edits per document)", "npx tsx bench/redline/run.ts --seeds 5 --mutations 120 --tag dense"],
   ["irys.md", "Irys credit-agreement replay (P2)", "npx tsx bench/irys/tune.ts && npx tsx bench/irys/run.ts"],
   ["agent.md", "Agent-in-the-loop changed-facts eval (P3/P4, local Ollama)", "see bench/agent/README.md"],
 ];
