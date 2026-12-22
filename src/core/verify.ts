@@ -161,6 +161,26 @@ function commonSuffix(a: string, b: string): number {
 
 const isBlank = (s: string) => s.trim().length === 0;
 
+/**
+ * The symbols that carry meaning in code and formulas, in order ("2.0 * x" vs "2.0 ** x").
+ * Reformatting may change prose punctuation, case and spacing, never these.
+ */
+const SYMBOLS = /[*\/+=<>&|^~[\]{}#@\\`]/g;
+const symbols = (s: string) => (s.match(SYMBOLS) ?? []).join("");
+/** Spacing only: runs of whitespace collapse, and none is kept next to punctuation or a symbol ("2.0 * x" = "2.0*x"). */
+const tight = (s: string) => s.replace(/\s+/g, " ").replace(/ ?([^\w\s]) ?/g, "$1").trim();
+/** The quote ended its line, and the new text carries more on that line after it ("return x" → "return x + 1"). */
+const lineExtended = (oldText: string, end: number, newText: string, newEnd: number) => {
+  // A finished sentence stays finished: the next one on the line is a separate statement.
+  if (/[.;:!?]["'\u201d)]*\s*$/.test(oldText.slice(Math.max(0, end - 4), end))) return false;
+  if (end < oldText.length && oldText[end] !== "\n" && oldText[end] !== "\r") return false;
+  const nl = newText.slice(newEnd).search(/\r?\n/);
+  const rest = newText.slice(newEnd, nl < 0 ? newText.length : newEnd + nl).trim();
+  // A new sentence after a heading or list item ("… Existence Any such amount …") is a separate
+  // statement; a continuation ("+ 1", "if retry") changes what the line says.
+  return rest.length > 0 && !/^\p{Lu}/u.test(rest);
+};
+
 export function verifyQuote(
   r: { start: number; end: number; quote: string },
   oldText: string,
@@ -171,14 +191,16 @@ export function verifyQuote(
   const m = mapSpan(segs, start, end);
   // "$50,000" → "$50,000,000": the diff may place the insertion past the window, but the pinned
   // span's edges then split a number or word in the new text.
-  const extended = cuts(newText, m.start) || cuts(newText, m.end);
+  const extended = cuts(newText, m.start) || cuts(newText, m.end) || lineExtended(oldText, end, newText, m.end);
   if (m.intact && !extended) return { status: "current", reason: m.start === start ? "unchanged" : "shifted", start: m.start, end: m.end };
 
   const ws = Math.max(0, start - 1);
   const we = Math.min(oldText.length, end + 1);
   const w = mapSpan(segs, ws, we);
   const newWindow = newText.slice(w.start, w.end);
-  if (!extended && !isBlank(newWindow) && loose(newWindow) === loose(oldText.slice(ws, we))) {
+  const oldWindow = oldText.slice(ws, we);
+  const respaced = (loose(newWindow) === loose(oldWindow) && symbols(newWindow) === symbols(oldWindow)) || tight(newWindow) === tight(oldWindow);
+  if (!extended && !isBlank(newWindow) && respaced) {
     return { status: "current", reason: "reformatted", start: m.start, end: m.end };
   }
 
@@ -195,10 +217,12 @@ export function verifyQuote(
     const now = findQuote(newText, quote, { checkNumbers: true });
     const sure = (h: typeof now) => h.found && (h.method === "exact" || h.method === "loose") && h.occurrences === 1;
     const looseOk = !now.found || now.method !== "loose" || (looseOccurrences(oldText, quote) === 1 && looseOccurrences(newText, quote) === 1);
-    if (sure(was) && sure(now) && now.found && looseOk) {
+    const sameSymbols = !now.found || now.method === "exact" || symbols(newText.slice(now.start, now.end)) === symbols(quote);
+    if (sure(was) && sure(now) && now.found && looseOk && sameSymbols) {
       const inPlace = now.start < m.end + 1 && now.end > m.start - 1;
-      if (inPlace) return { status: "current", reason: now.method === "exact" ? "shifted" : "reformatted", start: now.start, end: now.end };
-      if (now.method === "exact") cands = [now.start];
+      if (inPlace) {
+        if (!extended) return { status: "current", reason: now.method === "exact" ? "shifted" : "reformatted", start: now.start, end: now.end };
+      } else if (now.method === "exact") cands = [now.start];
       else return { status: "moved", reason: "moved", start: now.start, end: now.end };
     }
   }
@@ -297,10 +321,11 @@ const titleOf = (sections: Section[], n: string) => {
  * at a different section, or a lone heading renumbered, is an edit.
  */
 function renumberedOnly(a: string, b: string, oldText: string, newText: string): boolean {
-  if (a === b || unnumbered(a) !== unnumbered(b)) return false;
+  if (a === b || unnumbered(a) !== unnumbered(b) || symbols(a) !== symbols(b)) return false;
   const na = refNumbers(a);
   const nb = refNumbers(b);
-  if (na.length !== nb.length) return false;
+  // At least one reference number must differ: otherwise the edit is not a renumbering at all.
+  if (na.length !== nb.length || na.every((n, i) => n === nb[i])) return false;
   const olds = sectionIndex(oldText).sections;
   const news = sectionIndex(newText).sections;
   return na.every((o, i) => {

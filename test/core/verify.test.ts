@@ -73,6 +73,18 @@ describe("verifyQuote", () => {
     }
   });
 
+  test("an operator change in code is a change, not reformatting (P3 code scenario)", () => {
+    const v1 = "def backoff_seconds(attempt):\n    return 2.0 * attempt\n";
+    const quote = "return 2.0 * attempt";
+    const start = v1.indexOf(quote);
+    for (const v2 of [v1.replace("2.0 * attempt", "2.0 ** attempt"), v1.replace("2.0 * attempt", "2.0 / attempt"), v1.replace("2.0 * attempt", "2.0 *attempt + 1"), v1.replace("2.0 * attempt", "2.0 * attempt + 1")]) {
+      expect(verifyQuote({ start, end: start + quote.length, quote }, v1, v2).status).toBe("changed");
+    }
+    expect(verifyQuote({ start, end: start + quote.length, quote }, v1, v1.replace("2.0 * attempt", "2.0*attempt")).status).toBe("current");
+    // Trailing spaces on the line are not an extension.
+    expect(verifyQuote({ start, end: start + quote.length, quote }, v1, v1.replace("2.0 * attempt", "2.0 * attempt  ")).status).toBe("current");
+  });
+
   test("typo fix inside quote → changed (conservative)", () => {
     const old = AGREEMENT.replace("annual agency fee", "anual agency fee");
     const rr = receipt("an anual agency fee of $50,000", old.indexOf("an anual agency fee of $50,000"));
