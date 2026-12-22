@@ -20,7 +20,11 @@ export interface BoardListing {
   entry_types: Record<string, number>;
   iteration: number;
   updated_at: string;
+  /** Cached flag counts from the last freshness check (no recheck). */
+  freshness?: Record<string, number>;
 }
+
+const FLAG_OF: Record<string, string> = { current: "green", moved: "blue", changed: "red", removed: "red", suspect: "yellow", unverified: "grey", unanchored: "grey" };
 
 const BOARD_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 
@@ -225,12 +229,27 @@ export function listBoards(root: string): BoardListing[] {
         entry_types: typeCounts,
         iteration: data.iteration || 0,
         updated_at: data.updated_at || "",
+        ...freshnessCounts(entries),
       });
     } catch {
       /* skip corrupt */
     }
   }
   return results;
+}
+
+function freshnessCounts(entries: Array<Record<string, unknown>>): { freshness?: Record<string, number> } {
+  const counts: Record<string, number> = {};
+  let any = false;
+  for (const e of entries) {
+    if (e.status === "superseded" || e.status === "retracted") continue;
+    const f = e.freshness as { status?: string } | undefined;
+    if (!f?.status) continue;
+    any = true;
+    const flag = FLAG_OF[f.status] ?? "grey";
+    counts[flag] = (counts[flag] || 0) + 1;
+  }
+  return any ? { freshness: counts } : {};
 }
 
 function nextId(ids: Iterable<string>, prefix: string): string {

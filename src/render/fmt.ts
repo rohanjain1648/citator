@@ -1,5 +1,7 @@
 // Derived from @iqidis/blackboard-mcp 0.2.4 (MIT, Copyright (c) 2026 Devansh). See NOTICE.md.
 
+import { flagOf } from "../board/flags.js";
+import type { FreshnessReport } from "../board/freshness.js";
 import type { Blackboard, Entry, Signal, Document, BbSummary } from "../types.js";
 
 // ── Theme Constants ───────────────────────────────────────────────────
@@ -58,7 +60,30 @@ function truncate(s: string, max: number): string {
   return s.slice(0, max - 1) + "…";
 }
 
+const FLAG_ICON: Record<string, string> = { green: "🟢", blue: "🔵", red: "🔴", yellow: "🟡", grey: "⚪" };
+
+/** The entry's freshness flag ("green"…), or undefined when it was never checked. */
+export function entryFlag(e: Entry): string | undefined {
+  return e.freshness ? flagOf(e.freshness.status) : undefined;
+}
+
+function flagIcon(e: Entry): string {
+  const f = entryFlag(e);
+  return f ? FLAG_ICON[f] : "·";
+}
+
+/** Red or yellow: never presented as current. */
+export function isStale(e: Entry): boolean {
+  const f = entryFlag(e);
+  return f === "red" || f === "yellow";
+}
+
 function edgeStr(e: Entry): string {
+  const derived = e.derived_from?.length ? `rests on ${e.derived_from.join(",")} ` : "";
+  return derived + edgeStrUpstream(e);
+}
+
+function edgeStrUpstream(e: Entry): string {
   const parts: string[] = [];
   if (e.supports_entries.length) parts.push(`${EDGE_SYM.supports} ${e.supports_entries.join(" ")}`);
   if (e.contradicts_entries.length) parts.push(`${EDGE_SYM.contradicts} ${e.contradicts_entries.join(" ")}`);
@@ -106,13 +131,18 @@ export function convergenceScore(bb: Blackboard): { score: number; status: strin
   const high = openSigs.filter(s => s.priority === "high").length;
   const disputed = bb.entries.filter(e => e.status === "disputed").length;
   const unread = bb.documents.filter(d => d.read_status === "unread").length;
+  const liveEntries = bb.entries.filter(e => e.status === "active" || e.status === "disputed");
+  const red = liveEntries.filter(e => entryFlag(e) === "red").length;
+  const yellow = liveEntries.filter(e => entryFlag(e) === "yellow").length;
 
   const blockers: string[] = [];
   if (critical) blockers.push(`critical ${critical === 1 ? "signal" : "signals"} ${critical}`);
   if (disputed) blockers.push(`disputed ${disputed === 1 ? "entry" : "entries"} ${disputed}`);
   if (unread) blockers.push(`unread ${unread === 1 ? "doc" : "docs"} ${unread}`);
+  if (red) blockers.push(`stale (red) ${red}`);
+  if (yellow) blockers.push(`suspect (yellow) ${yellow}`);
 
-  const score = Math.max(0, Math.min(100, 100 - critical * 22 - high * 9 - disputed * 7 - unread * 11));
+  const score = Math.max(0, Math.min(100, 100 - critical * 22 - high * 9 - disputed * 7 - unread * 11 - red * 8 - yellow * 4));
   const status = blockers.length === 0 ? "✓ converged" : "⚠ blocked";
 
   return { score, status, blockers };
@@ -191,6 +221,11 @@ export function renderList(blackboards: Array<Record<string, unknown>>): string 
       const health = entryCount === 0 ? "⚠ empty" : openSigs === 0 ? "✓ stable" : "⚠ blocked";
       const score = entryCount === 0 ? 0 : openSigs === 0 ? 100 : Math.max(0, 100 - openSigs * 15);
       lines.push(boxLine(`Health ${pctBar(score)} ${health}  updated ${timeAgo(String(b.updated_at || ""))}`));
+      const fr = b.freshness as Record<string, number> | undefined;
+      if (fr) {
+        const parts = ["red", "yellow", "blue", "green", "grey"].filter(k => fr[k]).map(k => `${FLAG_ICON[k]} ${fr[k]}`);
+        lines.push(boxLine(`Freshness ${parts.join("  ")}${fr.red || fr.yellow ? "  (call bb_freshness)" : ""}`));
+      }
     }
   }
 
@@ -249,6 +284,7 @@ export function renderAddEntries(
   bb: Blackboard,
   receiptLines: Map<string, string> = new Map(),
   rejected: { index: number; reason: string }[] = [],
+  warnings: string[] = [],
 ): string {
   const disputedByNew = bb.entries.filter(e => e.status === "disputed" && newEntries.some(ne =>
     ne.contradicts_entries.includes(e.id)));
@@ -286,6 +322,11 @@ export function renderAddEntries(
     if (edges) lines.push(boxLine(`     edges: ${edges}`));
     if (e.tags.length) lines.push(boxLine(`     tags: ${e.tags.join(", ")}`));
     lines.push(boxLine(""));
+  }
+
+  if (warnings.length) {
+    lines.push(boxMid("Citator Warnings"));
+    for (const w of warnings) lines.push(boxLine(`⚠ ${truncate(w, BOX_W - 8)}`));
   }
 
   if (rejected.length) {
@@ -382,15 +423,24 @@ export function renderGetState(bb: Blackboard, entries: Entry[], signals: Signal
     lines.push(boxLine(`${d.id} ${icon} ${truncate(d.name, 28)}  ${bar} ${secStr}  ${d.text.length.toLocaleString()} chars`));
   }
 
-  // Entries
-  lines.push(boxMid("Entries"));
-  for (const e of entries) {
-    lines.push(boxLine(`${e.id.padEnd(4)} ${badge(e.type)} ${confidenceDots(e.confidence)} ${sIcon(e.status)} ${truncate(e.content, BOX_W - 28)}`));
-    const srcParts: string[] = [];
-    if (e.source) srcParts.push(`src ${e.source.document}${e.source.section ? " › " + e.source.section : ""}`);
-    const edges = edgeStr(e);
-    if (edges) srcParts.push(`edges ${edges}`);
-    if (srcParts.length) lines.push(boxLine(`     ${srcParts.join("       ")}`));
+  // Entries, grouped by freshness
+  const groups: Array<[string, Entry[]]> = [
+    ["Current", entries.filter(e => { const f = entryFlag(e); return f === undefined || f === "green" || f === "blue"; })],
+    ["Needs re-verification", entries.filter(isStale)],
+    ["Unverified", entries.filter(e => entryFlag(e) === "grey")],
+  ];
+  for (const [title, list] of groups) {
+    if (!list.length) continue;
+    lines.push(boxMid(`${title} (${list.length})`));
+    for (const e of list) {
+      lines.push(boxLine(`${flagIcon(e)} ${e.id.padEnd(4)} ${badge(e.type)} ${confidenceDots(e.confidence)} ${sIcon(e.status)} ${truncate(e.content, BOX_W - 31)}`));
+      if (e.freshness && entryFlag(e) !== "green") lines.push(boxLine(`       ${e.freshness.status}: ${truncate(e.freshness.reason ?? "", BOX_W - 22)}`));
+      const srcParts: string[] = [];
+      if (e.source) srcParts.push(`src ${e.source.document}${e.source.section ? " › " + e.source.section : ""}`);
+      const edges = edgeStr(e);
+      if (edges) srcParts.push(`edges ${edges}`);
+      if (srcParts.length) lines.push(boxLine(`       ${truncate(srcParts.join("       "), BOX_W - 12)}`));
+    }
   }
 
   // Open Signals
@@ -452,7 +502,7 @@ export function renderMarkRead(
 export function renderSearch(
   query: string,
   docResults: Array<{ doc_id: string; name: string; start: number; end: number; snippet: string }>,
-  entryResults: Array<{ entry_id: string; type: string; content: string; confidence: number; status: string }>,
+  entryResults: Array<{ entry_id: string; type: string; content: string; confidence: number; status: string; flag?: string }>,
 ): string {
   const total = docResults.length + entryResults.length;
   const lines = [
@@ -478,7 +528,8 @@ export function renderSearch(
 
   for (const r of entryResults.slice(0, 10)) {
     const content = r.content.replace(highlightPattern, "⟦$1⟧");
-    lines.push(boxLine(`${rank}. ${r.entry_id} ${badge(r.type)} ${confidenceDots(r.confidence)} ${sIcon(r.status)}`));
+    const fl = r.flag ? `${FLAG_ICON[r.flag]} ` : "";
+    lines.push(boxLine(`${rank}. ${fl}${r.entry_id} ${badge(r.type)} ${confidenceDots(r.confidence)} ${sIcon(r.status)}${r.flag === "red" || r.flag === "yellow" ? "  (stale: re-verify before citing)" : ""}`));
     lines.push(boxLine(`   ${truncate(content, BOX_W - 8)}`));
     lines.push(boxLine(""));
     rank++;
@@ -573,9 +624,14 @@ export function renderConvergence(bb: Blackboard): string {
   return lines.join("\n");
 }
 
-export function renderSynthesis(bb: Blackboard): string {
+/** Must-include: active, confidence ≥ 0.6, not red/yellow. Excluded as stale: active red/yellow entries. */
+export function synthesisSets(bb: Blackboard): { mustInclude: Entry[]; excluded: Entry[] } {
   const active = bb.entries.filter(e => e.status === "active");
-  const highConf = active.filter(e => e.confidence >= 0.6);
+  return { mustInclude: active.filter(e => e.confidence >= 0.6 && !isStale(e)), excluded: active.filter(isStale) };
+}
+
+export function renderSynthesis(bb: Blackboard): string {
+  const { mustInclude: highConf, excluded } = synthesisSets(bb);
   const disputed = bb.entries.filter(e => e.status === "disputed");
   const openSigs = bb.signals.filter(s => s.status === "open");
   const addressedSigs = bb.signals.filter(s => s.status === "addressed");
@@ -590,7 +646,16 @@ export function renderSynthesis(bb: Blackboard): string {
 
   lines.push(boxMid("Must-Include Evidence"));
   for (const e of highConf) {
-    lines.push(boxLine(`${e.id.padEnd(4)} ${badge(e.type)} ${confidenceDots(e.confidence)} ${truncate(e.content, BOX_W - 24)}`));
+    const grey = entryFlag(e) === "grey" ? " ⚪ unverified" : entryFlag(e) === "blue" ? " 🔵" : "";
+    lines.push(boxLine(`${e.id.padEnd(4)} ${badge(e.type)} ${confidenceDots(e.confidence)}${grey} ${truncate(e.content, BOX_W - 24 - grey.length)}`));
+  }
+
+  if (excluded.length) {
+    lines.push(boxMid("Excluded as stale (do not cite until re-verified)"));
+    for (const e of excluded) {
+      lines.push(boxLine(`${flagIcon(e)} ${e.id.padEnd(4)} ${truncate(e.content, BOX_W - 12)}`));
+      lines.push(boxLine(`       ${e.freshness!.status}: ${truncate(e.freshness!.reason ?? "", BOX_W - 22)}`));
+    }
   }
 
   if (disputed.length) {
@@ -783,4 +848,84 @@ function renderAsciiGraph(bb: Blackboard, entries: Entry[]): string {
   }
 
   return lines.join("\n");
+}
+
+// ── Citator renderers ─────────────────────────────────────────────────
+
+/** A window of `text` (≤ width chars) centred on its first word that `other` lacks. */
+export function focusSnippet(text: string, other: string, width: number): string {
+  if (text.length <= width) return text;
+  const words = other.toLowerCase().split(/\s+/).filter(Boolean);
+  const have = new Set(words);
+  const from = words.length ? Math.max(0, text.toLowerCase().indexOf(words[0])) : 0;
+  let at = from;
+  for (const m of text.slice(from).matchAll(/\S+/g)) {
+    if (!have.has(m[0].toLowerCase())) { at = from + m.index!; break; }
+  }
+  let start = Math.max(0, Math.min(at - Math.floor(width / 3), text.length - width));
+  if (start > 0) { const sp = text.indexOf(" ", start); if (sp !== -1 && sp < at) start = sp + 1; }
+  let end = Math.min(text.length, start + width);
+  if (end < text.length) { const sp = text.lastIndexOf(" ", end); if (sp > at) end = sp; }
+  return `${start > 0 ? "…" : ""}${text.slice(start, end).trim()}${end < text.length ? "…" : ""}`;
+}
+
+function kTokens(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+
+export function renderFreshness(r: FreshnessReport, maxItems: number): string {
+  const c = r.counts;
+  const lines = [
+    boxTop("Citator", "bb_freshness"),
+    boxLine(`🔴 ${c.red} red  🟡 ${c.yellow} suspect  🔵 ${c.blue} moved  🟢 ${c.green} current  ⚪ ${c.grey} unverified`),
+  ];
+  const docs = [
+    ...r.changed_docs.map(d => `${d.name} v${d.from}→v${d.to} (${d.changed_chars.toLocaleString()} chars changed)`),
+    ...r.added_docs.map(n => `${n} added`),
+    ...r.missing_docs.map(n => `${n} missing`),
+    ...r.unreadable_docs.map(n => `${n} unreadable`),
+  ];
+  for (const d of docs) lines.push(boxLine(truncate(d, BOX_W - 4)));
+  if (!r.worklist.length) {
+    lines.push(boxMid("Worklist"));
+    lines.push(boxLine("✓ nothing to re-verify"));
+  } else {
+    lines.push(boxMid(`Worklist (${r.worklist.length}, by impact)`));
+    r.worklist.slice(0, maxItems).forEach((w, i) => {
+      lines.push(boxLine(`${i + 1}. ${FLAG_ICON[w.flag]} ${w.entry_id} ${w.status}${w.locator ? `  ${truncate(w.locator, 40)}` : ""}${w.impact ? `  impact ${w.impact}` : ""}`));
+      lines.push(boxLine(`   ${truncate(w.label, BOX_W - 8)}`));
+      if (w.flag === "yellow" || !w.old_text) lines.push(boxLine(`   ${truncate(w.reason, BOX_W - 8)}`));
+      if (w.old_text !== undefined) lines.push(boxLine(`   old: "${truncate(w.old_text, BOX_W - 16)}"`));
+      if (w.new_text !== undefined) lines.push(boxLine(`   new: "${focusSnippet(w.new_text, w.old_text ?? "", BOX_W - 18)}"`));
+      if (w.dependents.length) lines.push(boxLine(`   dependents: ${truncate(w.dependents.join(", "), BOX_W - 20)}`));
+    });
+    if (r.worklist.length > maxItems) lines.push(boxLine(`… ${r.worklist.length - maxItems} more (max_items)`));
+    const b = r.budget;
+    lines.push(boxMid("Re-read budget"));
+    lines.push(boxLine(`re-read ${b.passages} passage${b.passages === 1 ? "" : "s"} (~${kTokens(b.tokens)} tokens) instead of ${b.docs} document${b.docs === 1 ? "" : "s"} (~${kTokens(b.full_tokens)})`));
+    lines.push(boxMid("Next"));
+    lines.push(boxLine("bb_reverify: confirm (still holds), update (new successor), or retract."));
+  }
+  lines.push(boxBot());
+  return lines.join("\n");
+}
+
+export function renderReverify(results: { entry_id: string; ok: boolean; message: string; successor?: string }[], r: FreshnessReport): string {
+  const lines = [boxTop("Citator", "bb_reverify")];
+  for (const x of results) lines.push(boxLine(`${x.ok ? "✓" : "✗"} ${x.entry_id}: ${truncate(x.message, BOX_W - 12)}`));
+  lines.push(boxMid(`Remaining worklist (${r.worklist.length})`));
+  if (!r.worklist.length) lines.push(boxLine("✓ everything current"));
+  for (const w of r.worklist.slice(0, 15)) lines.push(boxLine(`${FLAG_ICON[w.flag]} ${w.entry_id} ${w.status}: ${truncate(w.reason, BOX_W - 22)}`));
+  lines.push(boxBot());
+  return lines.join("\n");
+}
+
+export function renderWatch(entryId: string, w: { id: string; kind: string; pattern: string; scope: string[]; matches_at_capture: number }): string {
+  return [
+    boxTop("Citator", "bb_watch"),
+    boxLine(`✓ ${w.id} on ${entryId}: ${w.kind} /${truncate(w.pattern, 40)}/`),
+    boxLine(`scope: ${w.scope.length ? truncate(w.scope.join(", "), BOX_W - 12) : "all registered documents"}`),
+    boxLine(`matches now: ${w.matches_at_capture}  (${w.kind === "absent" ? "any new match" : "any change to the matches"} flags ${entryId} yellow)`),
+    boxBot(),
+  ].join("\n");
 }

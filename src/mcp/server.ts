@@ -20,12 +20,17 @@ import {
   renderAddSignal, renderGetState, renderMarkRead, renderSearch,
   renderConvergence, renderSynthesis, renderIterate, renderSnapshot,
   renderExportConfirmation, renderDiagramConfirmation,
+  renderFreshness, renderReverify, renderWatch, synthesisSets, entryFlag, isStale,
 } from "../render/fmt.js";
 import { renderMermaidDiagram } from "../render/mermaid.js";
 import { renderBlackboardExportHtml } from "../render/html.js";
 import { VERSION } from "../version.js";
 import { CitatorError } from "../errors.js";
-import { makeCtx } from "../board/context.js";
+import { makeCtx, type BoardCtx } from "../board/context.js";
+import { ensureFresh, watchCorpus, type FreshnessReport } from "../board/freshness.js";
+import { applyReverify } from "../board/reverify.js";
+import { explicitMatches, fingerprint } from "../core/watches.js";
+import { freshnessJson, renderBanner } from "../render/banner.js";
 import { registerDocument } from "../board/documents.js";
 
 export interface ServerOptions {
@@ -41,7 +46,17 @@ export function envOutput(env: NodeJS.ProcessEnv = process.env): "rich" | "json"
   return (env.CITATOR_OUTPUT || env.BLACKBOARD_MCP_OUTPUT) === "json" ? "json" : "rich";
 }
 
-const INSTRUCTIONS = `Blackboard MCP provides persistent structured reasoning for complex tasks.
+export const INSTRUCTIONS = `Citator is a drop-in superset of Blackboard MCP: every finding carries a receipt (a pin to the exact source text) that is re-checked deterministically on every call, and stale findings are flagged — 🟢 current, 🔵 moved (citation updated), 🔴 changed/removed, 🟡 suspect (a premise or governing source changed), ⚪ unverified.
+
+Citator rules:
+- Register documents BY PATH (bb_add_document with path): Citator extracts the text itself and detects later edits.
+- Quote evidence VERBATIM in source.evidence (a short exact quote) — paraphrases are pinned as "paraphrased", misquotes are stored unverified.
+- Link conclusions to the findings they rest on with derived_from, so a changed premise flags its conclusions.
+- At session start run bb_list → bb_get_state → bb_freshness → bb_reverify (confirm / update / retract) before relying on old findings.
+- Never present 🔴 or 🟡 findings as current. bb_synthesis already excludes them.
+- Use bb_watch for "this must stay true" facts (e.g. no governing-law clause appears, a definition stays unchanged).
+
+Blackboard MCP provides persistent structured reasoning for complex tasks.
 
 Blackboards persist across sessions in the project's .blackboard/ directory. When you start working, ALWAYS call bb_list first to check for existing blackboards — previous sessions may have built relevant knowledge you can read and extend instead of starting from scratch.
 
@@ -106,9 +121,53 @@ export function createServer(opts: ServerOptions): McpServer {
     return { content: [{ type: "text" as const, text }] };
   }
 
-  /** Runs a tool body against a board, or returns the upstream "not found" error. */
-  async function onBoard(id: string, fn: (bb: Blackboard) => ToolResult | Promise<ToolResult>): Promise<ToolResult> {
-    const r = await withBoard(root, id, fn);
+  interface Fresh {
+    ctx: BoardCtx;
+    /** The freshness check run before the tool body. */
+    report: FreshnessReport;
+    /** Re-runs the check (after a mutation) and returns the new report. */
+    refresh(): Promise<FreshnessReport>;
+  }
+
+  /** Prefixes the banner (rich) or adds `freshness` (json). Error results pass through. */
+  function decorate(res: ToolResult, report: FreshnessReport): ToolResult {
+    const item = res.content[0];
+    if (!item || item.type !== "text") return res;
+    if (output === "json") {
+      try {
+        const obj = JSON.parse(item.text);
+        if (obj && typeof obj === "object" && !Array.isArray(obj) && !("error" in obj)) {
+          obj.freshness = freshnessJson(report);
+          return { content: [{ type: "text" as const, text: JSON.stringify(obj, null, 2) }] };
+        }
+      } catch { /* not JSON */ }
+      return res;
+    }
+    if (item.text.startsWith('{"error"')) return res;
+    const banner = renderBanner(report);
+    return banner ? { content: [{ type: "text" as const, text: `${banner}\n${item.text}` }] } : res;
+  }
+
+  /**
+   * Runs a tool body against a board: lock + re-read (withBoard), ensureFresh, the body, then
+   * (for mutating tools) a recheck so the banner reflects the result. "Not found" as upstream.
+   */
+  async function onBoard(
+    id: string,
+    fn: (bb: Blackboard, f: Fresh) => ToolResult | Promise<ToolResult>,
+    o: { recheck?: boolean } = {},
+  ): Promise<ToolResult> {
+    const r = await withBoard(root, id, async bb => {
+      const ctx = makeCtx(root, bb, { strict: opts.strict });
+      const f: Fresh = {
+        ctx,
+        report: await ensureFresh(ctx, bb),
+        refresh: async () => (f.report = await ensureFresh(ctx, bb)),
+      };
+      const res = await fn(bb, f);
+      if (o.recheck) await f.refresh();
+      return decorate(res, f.report);
+    });
     return r.found ? r.value : errorResult(NOT_FOUND);
   }
 
@@ -198,8 +257,8 @@ export function createServer(opts: ServerOptions): McpServer {
     },
     async ({ blackboard_id, name, text, path, sections }) => {
       if (text === undefined && !path) return errorResult("Provide text or path");
-      return guarded(() => onBoard(blackboard_id, async bb => {
-        const r = await registerDocument(makeCtx(root, bb), bb, { name, text, path, sections });
+      return guarded(() => onBoard(blackboard_id, async (bb, f) => {
+        const r = await registerDocument(f.ctx, bb, { name, text, path, sections });
         const doc = r.doc;
         const payload: Record<string, unknown> = {
           doc_id: doc.id,
@@ -219,7 +278,7 @@ export function createServer(opts: ServerOptions): McpServer {
           ...r.warnings.map(w => `⚠ ${w}`),
         ];
         return toolResult(payload, renderAddDocument(doc.id, doc.name, doc.text.length, doc.sections, bb.documents, bbSummary(bb), bb, extra));
-      }));
+      }, { recheck: true }));
     },
   );
 
@@ -270,8 +329,20 @@ export function createServer(opts: ServerOptions): McpServer {
         rawEntries = entries;
       }
 
-      return guarded(() => onBoard(blackboard_id, async bb => {
-        const r = await addEntriesToBb(bb, rawEntries, worker_id || "agent", makeCtx(root, bb));
+      return guarded(() => onBoard(blackboard_id, async (bb, f) => {
+        const staleBefore = new Map(bb.entries.filter(isStale).map(e => [e.id, e]));
+        const r = await addEntriesToBb(bb, rawEntries, worker_id || "agent", f.ctx);
+        const warnings: string[] = [];
+        for (const e of r.newEntries) {
+          for (const p of e.derived_from ?? []) {
+            const s = staleBefore.get(p);
+            if (s) warnings.push(`${e.id} derives from ${p}, which is ${entryFlag(s)} (${s.freshness!.status}): re-verify ${p} first`);
+          }
+          for (const p of e.supports_entries) {
+            const s = staleBefore.get(p);
+            if (s) warnings.push(`${e.id} supports ${p}, which is ${entryFlag(s)} (${s.freshness!.status}): re-verify ${p} first`);
+          }
+        }
         const payload: Record<string, unknown> = {
           created_entries: r.newEntries.map(entryDict),
           new_signals: r.newSignals.map(signalDict),
@@ -279,9 +350,10 @@ export function createServer(opts: ServerOptions): McpServer {
           receipts: r.receipts.map(({ index, entry_id, status, line, warnings }) => ({ index, entry_id, status, line, warnings })),
         };
         if (r.rejected.length) payload.rejected = r.rejected;
+        if (warnings.length) payload.warnings = warnings;
         const lines = new Map(r.receipts.filter(x => x.entry_id).map(x => [x.entry_id!, x.line]));
-        return toolResult(payload, renderAddEntries(r.newEntries, r.newSignals, bb, lines, r.rejected));
-      }));
+        return toolResult(payload, renderAddEntries(r.newEntries, r.newSignals, bb, lines, r.rejected, warnings));
+      }, { recheck: true }));
     },
   );
 
@@ -436,14 +508,21 @@ export function createServer(opts: ServerOptions): McpServer {
           }
         }
 
-        const entryMatches: Array<{ entry_id: string; type: string; content: string; confidence: number; status: string }> = [];
+        type EntryMatch = { entry_id: string; type: string; content: string; confidence: number; status: string; flag?: string; freshness_reason?: string };
+        const allMatches: EntryMatch[] = [];
         const ep = new RegExp(escaped, "i");
         for (const e of bb.entries) {
-          if (entryMatches.length >= maxR) break;
           if (ep.test(e.content)) {
-            entryMatches.push({ entry_id: e.id, type: e.type, content: e.content, confidence: e.confidence, status: e.status });
+            const m: EntryMatch = { entry_id: e.id, type: e.type, content: e.content, confidence: e.confidence, status: e.status };
+            const fl = entryFlag(e);
+            if (fl) m.flag = fl;
+            if (fl === "red" || fl === "yellow") m.freshness_reason = e.freshness!.reason;
+            allMatches.push(m);
           }
         }
+        // Stale (red/yellow) results rank after the others; order is otherwise preserved.
+        const staleRank = (m: EntryMatch) => (m.flag === "red" || m.flag === "yellow" ? 1 : 0);
+        const entryMatches = allMatches.map((m, i) => ({ m, i })).sort((a, b) => staleRank(a.m) - staleRank(b.m) || a.i - b.i).map(x => x.m).slice(0, maxR);
 
         const payload = { query, document_results: results, entry_results: entryMatches, total_documents: results.length, total_entries: entryMatches.length };
         return toolResult(payload, renderSearch(query, results, entryMatches));
@@ -469,10 +548,16 @@ export function createServer(opts: ServerOptions): McpServer {
         const unread = bb.documents.filter(d => d.read_status === "unread");
         const partial = bb.documents.filter(d => d.read_status === "partially_read");
 
+        const liveEntries = bb.entries.filter(e => e.status === "active" || e.status === "disputed");
+        const red = liveEntries.filter(e => entryFlag(e) === "red");
+        const yellow = liveEntries.filter(e => entryFlag(e) === "yellow");
+
         const blockers: string[] = [];
         if (critical.length) blockers.push(`${critical.length} critical signal(s) unresolved`);
         if (disputed.length) blockers.push(`${disputed.length} disputed entry/entries`);
         if (unread.length) blockers.push(`${unread.length} document(s) completely unread`);
+        if (red.length) blockers.push(`${red.length} stale finding(s) (red)`);
+        if (yellow.length) blockers.push(`${yellow.length} suspect finding(s) (yellow)`);
 
         const payload = {
           converged: blockers.length === 0,
@@ -482,6 +567,7 @@ export function createServer(opts: ServerOptions): McpServer {
           disputed_entries: disputed.map(entryDict),
           unread_documents: unread.map(docDict),
           partially_read_documents: partial.map(docDict),
+          stale_entries: [...red, ...yellow].map(entryDict),
           summary: bbSummary(bb),
         };
         return toolResult(payload, renderConvergence(bb));
@@ -500,14 +586,14 @@ export function createServer(opts: ServerOptions): McpServer {
     },
     async ({ blackboard_id }) =>
       onBoard(blackboard_id, bb => {
-        const active = bb.entries.filter(e => e.status === "active");
-        const highConf = active.filter(e => e.confidence >= 0.6);
+        const { mustInclude, excluded } = synthesisSets(bb);
         const disputed = bb.entries.filter(e => e.status === "disputed");
         const openSigs = bb.signals.filter(s => s.status === "open");
 
         const payload = {
           task: bb.task,
-          must_include_entries: highConf.map(entryDict),
+          must_include_entries: mustInclude.map(entryDict),
+          excluded_as_stale: excluded.map(entryDict),
           disputed_entries: disputed.map(entryDict),
           open_signals: openSigs.map(signalDict),
           documents: bb.documents.map(d => ({ name: d.name, read_status: d.read_status })),
@@ -576,6 +662,97 @@ export function createServer(opts: ServerOptions): McpServer {
         const payload = { path, summary: bbSummary(bb) };
         return toolResult(payload, renderSnapshot(path, bb));
       }),
+  );
+
+  // ── Tool: bb_freshness (Citator) ──────────────────────────────────────
+
+  server.registerTool(
+    "bb_freshness",
+    {
+      description: "Citator impact report: which findings went stale since their sources changed (🔴 changed/removed, 🟡 suspect), with old→new text, exact locators, dependents, and a re-read budget. Call at session start and whenever the banner appears.",
+      inputSchema: {
+        blackboard_id: z.string().describe("The blackboard ID."),
+        include: z.enum(["stale", "all"]).optional().describe("stale (default): the worklist only; all: also every entry's flag."),
+        max_items: z.number().optional().describe("Maximum worklist items (default: 50)."),
+      },
+    },
+    async ({ blackboard_id, include, max_items }) =>
+      onBoard(blackboard_id, (bb, f) => {
+        const r = f.report;
+        const max = Math.max(1, max_items || 50);
+        const payload: Record<string, unknown> = {
+          counts: r.counts,
+          statuses: r.statuses,
+          changed_docs: r.changed_docs,
+          added_docs: r.added_docs,
+          missing_docs: r.missing_docs,
+          unreadable_docs: r.unreadable_docs,
+          worklist: r.worklist.slice(0, max),
+          worklist_total: r.worklist.length,
+          budget: r.budget,
+        };
+        if (include === "all") {
+          payload.entries = bb.entries
+            .filter(e => e.status !== "superseded" && e.status !== "retracted")
+            .map(e => ({ entry_id: e.id, label: e.label, flag: entryFlag(e), status: e.freshness?.status, reason: e.freshness?.reason }));
+        }
+        return toolResult(payload, renderFreshness(r, max));
+      }),
+  );
+
+  // ── Tool: bb_reverify (Citator) ───────────────────────────────────────
+
+  server.registerTool(
+    "bb_reverify",
+    {
+      description: "Resolve stale findings. confirm: the claim still holds (re-pins it to the current text, or to `evidence` if given; for 🟡 acknowledges the causes). update: creates a successor with new content/evidence and supersedes the old entry (dependents are asked to re-check). retract: withdraws it (dependents turn 🟡).",
+      inputSchema: {
+        blackboard_id: z.string().describe("The blackboard ID."),
+        actions: z.array(z.object({
+          entry_id: z.string().describe("Entry ID."),
+          action: z.enum(["confirm", "update", "retract"]),
+          content: z.string().optional().describe("update: the corrected finding text."),
+          evidence: z.string().optional().describe("Verbatim quote from the CURRENT source text."),
+          note: z.string().optional().describe("Why (kept in the reply)."),
+        })).describe("Actions to apply, in order."),
+      },
+    },
+    async ({ blackboard_id, actions }) =>
+      guarded(() => onBoard(blackboard_id, async (bb, f) => {
+        const { results } = await applyReverify(f.ctx, bb, actions);
+        const after = await f.refresh();
+        const payload = { results, remaining_worklist: after.worklist.slice(0, 50), counts: after.counts };
+        return toolResult(payload, renderReverify(results, after));
+      })),
+  );
+
+  // ── Tool: bb_watch (Citator) ──────────────────────────────────────────
+
+  server.registerTool(
+    "bb_watch",
+    {
+      description: "Watch a fact that must stay true. kind=absent: flag the entry 🟡 if the case-insensitive regex gains a new match (e.g. a governing-law clause appears in a new side letter). kind=unchanged: flag it if the set of matches changes. scope: doc ids/names/paths or project globs like contracts/**/*.docx (files created later are included).",
+      inputSchema: {
+        blackboard_id: z.string().describe("The blackboard ID."),
+        entry_id: z.string().describe("Entry the watch protects."),
+        kind: z.enum(["absent", "unchanged"]),
+        pattern: z.string().describe("Case-insensitive regular expression."),
+        scope: z.array(z.string()).optional().describe("Doc ids/names/paths or project globs (default: all registered documents)."),
+      },
+    },
+    async ({ blackboard_id, entry_id, kind, pattern, scope }) =>
+      guarded(() => onBoard(blackboard_id, async (bb, f) => {
+        const entry = bb.entries.find(e => e.id === entry_id);
+        if (!entry) return errorResult(`Entry ${entry_id} not found`);
+        const sc = scope ?? [];
+        const corpus = await watchCorpus(f.ctx, bb, sc);
+        const items = explicitMatches(pattern, corpus);
+        const n = bb.entries.reduce((k, e) => k + (e.watches?.length ?? 0), 0);
+        const watch = { id: `w${n + 1}`, kind, scope: sc, pattern, fingerprint: fingerprint(items), matches_at_capture: items.length };
+        entry.watches = [...(entry.watches ?? []), watch];
+        const payload = { entry_id, watch, matches: items.slice(0, 20), corpus: corpus.map(c => c.key) };
+        return toolResult(payload, renderWatch(entry_id, watch));
+      }, { recheck: true })),
   );
 
   // ── Tool: bb_list ─────────────────────────────────────────────────────

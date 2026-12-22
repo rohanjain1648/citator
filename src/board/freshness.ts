@@ -16,20 +16,12 @@ import { evalWatch, explicitMatches, fingerprint, sectionRefs, type SectionRef }
 import { detectKind, extractBuffer, readSource } from "../extract/index.js";
 import type { Blackboard, Document, Entry, Flag, Freshness, Locator, Status } from "../types.js";
 import type { BoardCtx } from "./context.js";
+import { flagOf } from "./flags.js";
 import { addVersion, canonicalText, fromPath, readSnapshot, resolveProjectPath } from "./documents.js";
 import { formatLocator, locatorFor, sectionsOf } from "./locator.js";
 import { syncStaleSignals, type PassageGroup } from "./signals.js";
 
-export function flagOf(s: Status): Flag {
-  switch (s) {
-    case "current": return "green";
-    case "moved": return "blue";
-    case "changed":
-    case "removed": return "red";
-    case "suspect": return "yellow";
-    default: return "grey";
-  }
-}
+export { flagOf };
 
 export const estimateTokens = (text: string): number => Math.ceil(text.length / 4);
 

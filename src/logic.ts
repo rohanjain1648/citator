@@ -4,6 +4,7 @@ import type { Blackboard, Entry, Signal, EntrySource, BbSummary } from "./types.
 import { nextEntryId, nextSignalId } from "./store.js";
 import type { BoardCtx } from "./board/context.js";
 import { attachReceipt, type ReceiptOutcome } from "./board/receipts.js";
+import { flagOf } from "./board/flags.js";
 
 export function bbSummary(bb: Blackboard): BbSummary {
   const active = bb.entries.filter(e => e.status === "active");
@@ -167,6 +168,11 @@ export function entryDict(e: Entry): Record<string, unknown> {
   if (e.supersedes_entries.length) d.supersedes_entries = e.supersedes_entries;
   if (e.addresses_signals.length) d.addresses_signals = e.addresses_signals;
   if (e.derived_from?.length) d.derived_from = e.derived_from;
+  if (e.freshness) {
+    d.flag = flagOf(e.freshness.status);
+    d.freshness_status = e.freshness.status;
+    if (e.freshness.reason) d.freshness_reason = e.freshness.reason;
+  }
   return d;
 }
 
