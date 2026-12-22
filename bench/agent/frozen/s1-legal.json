@@ -1,0 +1,123 @@
+{
+  "scenario": "s1-legal",
+  "model": "qwen3:4b",
+  "created": "2026-12-22T21:20:06.047Z",
+  "findings": [
+    {
+      "question_id": "q1",
+      "content": "0.375% per annum",
+      "document": "credit-agreement.txt",
+      "evidence": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender, a commitment fee at a rate of 0.375% per annum on the average daily unused amount of its Revolving Commitment, payable quarterly in arrears."
+    },
+    {
+      "question_id": "q2",
+      "content": "June 30, 2031",
+      "document": "credit-agreement.txt",
+      "evidence": "Maturity Date"
+    },
+    {
+      "question_id": "q3",
+      "content": "$50,000",
+      "document": "credit-agreement.txt",
+      "evidence": "The Borrower shall pay to the Administrative Agent, for its own account, an annual agency fee of $50,000, payable on the Closing Date and on each anniversary thereof."
+    },
+    {
+      "question_id": "q4",
+      "content": "twelve (12) months",
+      "document": "credit-agreement.txt",
+      "evidence": "any prepayment of the Term Loans in connection with a Repricing Transaction within twelve (12) months after the Closing Date shall be accompanied by a premium of 1.00% of the principal amount prepaid."
+    },
+    {
+      "question_id": "q5",
+      "content": "$25,000,000",
+      "document": "credit-agreement.txt",
+      "evidence": "other Indebtedness in an aggregate principal amount not exceeding $25,000,000 at any time outstanding."
+    },
+    {
+      "question_id": "q6",
+      "content": "3.75% per annum",
+      "document": "credit-agreement.txt",
+      "evidence": "\"Applicable Rate\" means, for Term SOFR Loans, 3.75% per annum, and for ABR Loans, 2.75% per annum."
+    },
+    {
+      "question_id": "q7",
+      "content": "0.50% per annum",
+      "document": "credit-agreement.txt",
+      "evidence": "Adjusted Term SOFR shall never be less than the Floor."
+    },
+    {
+      "question_id": "q8",
+      "content": "1.00% of the principal amount of its Term Loan",
+      "document": "credit-agreement.txt",
+      "evidence": "The Borrower shall pay to the Administrative Agent, for the account of each Term Lender, an upfront fee equal to 1.00% of the principal amount of its Term Loan, payable on the Closing Date."
+    },
+    {
+      "question_id": "q9",
+      "content": "4.50 to 1.00",
+      "document": "credit-agreement.txt",
+      "evidence": "The Borrower shall not permit the Total Net Leverage Ratio, as of the last day of any fiscal quarter, to exceed 4.50 to 1.00."
+    },
+    {
+      "question_id": "q10",
+      "content": "$350,000,000",
+      "document": "credit-agreement.txt",
+      "evidence": "the aggregate Term Loan Commitments on the Closing Date are $350,000,000."
+    }
+  ],
+  "receipts": [
+    {
+      "question_id": "q1",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L43 (§2.05)"
+    },
+    {
+      "question_id": "q2",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L27 (§1.01) · low_specificity · ambiguous (2 occurrences) · ⚠ claim says 30; cited evidence has no number · ⚠ claim says 2031; cited evidence has no number"
+    },
+    {
+      "question_id": "q3",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L45 (§2.06)"
+    },
+    {
+      "question_id": "q4",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L41 (§2.04)"
+    },
+    {
+      "question_id": "q5",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L51 (§6.01)"
+    },
+    {
+      "question_id": "q6",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L19 (§1.01)"
+    },
+    {
+      "question_id": "q7",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L39 (§2.03) · ⚠ claim says 0.50%; cited evidence has no number"
+    },
+    {
+      "question_id": "q8",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L47 (§2.07)"
+    },
+    {
+      "question_id": "q9",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L57 (§7.01)"
+    },
+    {
+      "question_id": "q10",
+      "status": "pinned",
+      "line": "✓ pinned credit-agreement.txt L29 (§1.01)"
+    }
+  ],
+  "tokens": {
+    "prompt": 1527,
+    "completion": 779
+  }
+}

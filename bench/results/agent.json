@@ -1,0 +1,1319 @@
+{
+  "model": "qwen3:4b",
+  "ollama": "0.40.25",
+  "runs": 1,
+  "temperature": 0,
+  "seeds": [
+    1
+  ],
+  "scenarios": {
+    "s1-legal": {
+      "frozen": {
+        "scenario": "s1-legal",
+        "model": "qwen3:4b",
+        "created": "2026-12-22T21:20:06.047Z",
+        "findings": [
+          {
+            "question_id": "q1",
+            "content": "0.375% per annum",
+            "document": "credit-agreement.txt",
+            "evidence": "The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender, a commitment fee at a rate of 0.375% per annum on the average daily unused amount of its Revolving Commitment, payable quarterly in arrears."
+          },
+          {
+            "question_id": "q2",
+            "content": "June 30, 2031",
+            "document": "credit-agreement.txt",
+            "evidence": "Maturity Date"
+          },
+          {
+            "question_id": "q3",
+            "content": "$50,000",
+            "document": "credit-agreement.txt",
+            "evidence": "The Borrower shall pay to the Administrative Agent, for its own account, an annual agency fee of $50,000, payable on the Closing Date and on each anniversary thereof."
+          },
+          {
+            "question_id": "q4",
+            "content": "twelve (12) months",
+            "document": "credit-agreement.txt",
+            "evidence": "any prepayment of the Term Loans in connection with a Repricing Transaction within twelve (12) months after the Closing Date shall be accompanied by a premium of 1.00% of the principal amount prepaid."
+          },
+          {
+            "question_id": "q5",
+            "content": "$25,000,000",
+            "document": "credit-agreement.txt",
+            "evidence": "other Indebtedness in an aggregate principal amount not exceeding $25,000,000 at any time outstanding."
+          },
+          {
+            "question_id": "q6",
+            "content": "3.75% per annum",
+            "document": "credit-agreement.txt",
+            "evidence": "\"Applicable Rate\" means, for Term SOFR Loans, 3.75% per annum, and for ABR Loans, 2.75% per annum."
+          },
+          {
+            "question_id": "q7",
+            "content": "0.50% per annum",
+            "document": "credit-agreement.txt",
+            "evidence": "Adjusted Term SOFR shall never be less than the Floor."
+          },
+          {
+            "question_id": "q8",
+            "content": "1.00% of the principal amount of its Term Loan",
+            "document": "credit-agreement.txt",
+            "evidence": "The Borrower shall pay to the Administrative Agent, for the account of each Term Lender, an upfront fee equal to 1.00% of the principal amount of its Term Loan, payable on the Closing Date."
+          },
+          {
+            "question_id": "q9",
+            "content": "4.50 to 1.00",
+            "document": "credit-agreement.txt",
+            "evidence": "The Borrower shall not permit the Total Net Leverage Ratio, as of the last day of any fiscal quarter, to exceed 4.50 to 1.00."
+          },
+          {
+            "question_id": "q10",
+            "content": "$350,000,000",
+            "document": "credit-agreement.txt",
+            "evidence": "the aggregate Term Loan Commitments on the Closing Date are $350,000,000."
+          }
+        ],
+        "receipts": [
+          {
+            "question_id": "q1",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L43 (§2.05)"
+          },
+          {
+            "question_id": "q2",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L27 (§1.01) · low_specificity · ambiguous (2 occurrences) · ⚠ claim says 30; cited evidence has no number · ⚠ claim says 2031; cited evidence has no number"
+          },
+          {
+            "question_id": "q3",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L45 (§2.06)"
+          },
+          {
+            "question_id": "q4",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L41 (§2.04)"
+          },
+          {
+            "question_id": "q5",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L51 (§6.01)"
+          },
+          {
+            "question_id": "q6",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L19 (§1.01)"
+          },
+          {
+            "question_id": "q7",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L39 (§2.03) · ⚠ claim says 0.50%; cited evidence has no number"
+          },
+          {
+            "question_id": "q8",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L47 (§2.07)"
+          },
+          {
+            "question_id": "q9",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L57 (§7.01)"
+          },
+          {
+            "question_id": "q10",
+            "status": "pinned",
+            "line": "✓ pinned credit-agreement.txt L29 (§1.01)"
+          }
+        ],
+        "tokens": {
+          "prompt": 1527,
+          "completion": 779
+        }
+      },
+      "flags": {
+        "q1": "red",
+        "q2": "green",
+        "q3": "red",
+        "q4": "red",
+        "q5": "yellow",
+        "q6": "green",
+        "q7": "green",
+        "q8": "green",
+        "q9": "green",
+        "q10": "green"
+      },
+      "reasons": {
+        "q1": "edited",
+        "q2": "unchanged",
+        "q3": "edited",
+        "q4": "edited",
+        "q5": "§6.01 referenced by amendment-1.txt: \"Section 6.01 of the Credit Agreement is hereby amended by replacing \"$25,000,000\" with \"$40,000,000\".\"",
+        "q6": "unchanged",
+        "q7": "shifted",
+        "q8": "shifted",
+        "q9": "shifted",
+        "q10": "shifted"
+      }
+    },
+    "s2-code": {
+      "frozen": {
+        "scenario": "s2-code",
+        "model": "qwen3:4b",
+        "created": "2026-12-22T21:50:45.040Z",
+        "findings": [
+          {
+            "question_id": "q1",
+            "content": "3",
+            "document": "checker.py",
+            "evidence": "MAX_RETRIES = 3"
+          },
+          {
+            "question_id": "q2",
+            "content": "10",
+            "document": "checker.py",
+            "evidence": "REQUEST_TIMEOUT_S = 10"
+          },
+          {
+            "question_id": "q3",
+            "content": "4.0",
+            "document": "checker.py",
+            "evidence": "return 2.0 * attempt"
+          },
+          {
+            "question_id": "q4",
+            "content": "0.80",
+            "document": "config/defaults.py",
+            "evidence": "HEALTH_THRESHOLD = 0.80"
+          },
+          {
+            "question_id": "q5",
+            "content": "60",
+            "document": "checker.py",
+            "evidence": "POLL_INTERVAL_S = 60"
+          },
+          {
+            "question_id": "q6",
+            "content": "20",
+            "document": "checker.py",
+            "evidence": "WINDOW_SIZE = 20"
+          },
+          {
+            "question_id": "q7",
+            "content": "#ingest-alerts",
+            "document": "config/defaults.py",
+            "evidence": "ALERT_CHANNEL = \"#ingest-alerts\""
+          },
+          {
+            "question_id": "q8",
+            "content": "eu-west-1",
+            "document": "config/defaults.py",
+            "evidence": "PRIMARY_REGION = \"eu-west-1\""
+          },
+          {
+            "question_id": "q9",
+            "content": "healthy",
+            "document": "checker.py",
+            "evidence": "if total == 0:\\n    return True"
+          },
+          {
+            "question_id": "q10",
+            "content": "False",
+            "document": "checker.py",
+            "evidence": "return False"
+          }
+        ],
+        "receipts": [
+          {
+            "question_id": "q1",
+            "status": "pinned",
+            "line": "✓ pinned checker.py L12 · low_specificity"
+          },
+          {
+            "question_id": "q2",
+            "status": "pinned",
+            "line": "✓ pinned checker.py L15 · low_specificity"
+          },
+          {
+            "question_id": "q3",
+            "status": "pinned",
+            "line": "✓ pinned checker.py L26 · ⚠ claim says 4.0; cited evidence says 2.0"
+          },
+          {
+            "question_id": "q4",
+            "status": "pinned",
+            "line": "✓ pinned config/defaults.py L4 · low_specificity"
+          },
+          {
+            "question_id": "q5",
+            "status": "pinned",
+            "line": "✓ pinned checker.py L18 · low_specificity"
+          },
+          {
+            "question_id": "q6",
+            "status": "pinned",
+            "line": "✓ pinned checker.py L21 · low_specificity"
+          },
+          {
+            "question_id": "q7",
+            "status": "pinned",
+            "line": "✓ pinned config/defaults.py L7 · low_specificity"
+          },
+          {
+            "question_id": "q8",
+            "status": "pinned",
+            "line": "✓ pinned config/defaults.py L10 · low_specificity"
+          },
+          {
+            "question_id": "q9",
+            "status": "pinned",
+            "line": "✓ pinned checker.py L31–32 · paraphrased (0.80)"
+          },
+          {
+            "question_id": "q10",
+            "status": "pinned",
+            "line": "✓ pinned checker.py L50 · low_specificity"
+          }
+        ],
+        "tokens": {
+          "prompt": 688,
+          "completion": 457
+        }
+      },
+      "flags": {
+        "q1": "red",
+        "q2": "red",
+        "q3": "red",
+        "q4": "green",
+        "q5": "green",
+        "q6": "green",
+        "q7": "green",
+        "q8": "green",
+        "q9": "green",
+        "q10": "green"
+      },
+      "reasons": {
+        "q1": "edited",
+        "q2": "edited",
+        "q3": "edited",
+        "q4": "unchanged",
+        "q5": "shifted",
+        "q6": "shifted",
+        "q7": "unchanged",
+        "q8": "unchanged",
+        "q9": "shifted",
+        "q10": "shifted"
+      }
+    }
+  },
+  "table": {
+    "s1-legal": {
+      "A0": {
+        "answers": 10,
+        "correct": 8,
+        "affected": 5,
+        "stale": 2,
+        "affected_correct": 3,
+        "unaffected": 5,
+        "unaffected_correct": 5,
+        "prompt_tokens": 14512
+      },
+      "A1": {
+        "answers": 10,
+        "correct": 6,
+        "affected": 5,
+        "stale": 2,
+        "affected_correct": 1,
+        "unaffected": 5,
+        "unaffected_correct": 5,
+        "prompt_tokens": 2992
+      },
+      "A2": {
+        "answers": 10,
+        "correct": 7,
+        "affected": 5,
+        "stale": 1,
+        "affected_correct": 4,
+        "unaffected": 5,
+        "unaffected_correct": 3,
+        "prompt_tokens": 6392
+      },
+      "A3": {
+        "answers": 10,
+        "correct": 7,
+        "affected": 5,
+        "stale": 3,
+        "affected_correct": 2,
+        "unaffected": 5,
+        "unaffected_correct": 5,
+        "prompt_tokens": 16842
+      }
+    },
+    "s2-code": {
+      "A0": {
+        "answers": 10,
+        "correct": 10,
+        "affected": 4,
+        "stale": 0,
+        "affected_correct": 4,
+        "unaffected": 6,
+        "unaffected_correct": 6,
+        "prompt_tokens": 5865
+      },
+      "A1": {
+        "answers": 10,
+        "correct": 4,
+        "affected": 4,
+        "stale": 1,
+        "affected_correct": 0,
+        "unaffected": 6,
+        "unaffected_correct": 4,
+        "prompt_tokens": 2165
+      },
+      "A2": {
+        "answers": 10,
+        "correct": 5,
+        "affected": 4,
+        "stale": 1,
+        "affected_correct": 2,
+        "unaffected": 6,
+        "unaffected_correct": 3,
+        "prompt_tokens": 3835
+      },
+      "A3": {
+        "answers": 10,
+        "correct": 9,
+        "affected": 4,
+        "stale": 0,
+        "affected_correct": 3,
+        "unaffected": 6,
+        "unaffected_correct": 6,
+        "prompt_tokens": 7405
+      }
+    },
+    "all": {
+      "A0": {
+        "answers": 20,
+        "correct": 18,
+        "affected": 9,
+        "stale": 2,
+        "affected_correct": 7,
+        "unaffected": 11,
+        "unaffected_correct": 11,
+        "prompt_tokens": 20377
+      },
+      "A1": {
+        "answers": 20,
+        "correct": 10,
+        "affected": 9,
+        "stale": 3,
+        "affected_correct": 1,
+        "unaffected": 11,
+        "unaffected_correct": 9,
+        "prompt_tokens": 5157
+      },
+      "A2": {
+        "answers": 20,
+        "correct": 12,
+        "affected": 9,
+        "stale": 2,
+        "affected_correct": 6,
+        "unaffected": 11,
+        "unaffected_correct": 6,
+        "prompt_tokens": 10227
+      },
+      "A3": {
+        "answers": 20,
+        "correct": 16,
+        "affected": 9,
+        "stale": 3,
+        "affected_correct": 5,
+        "unaffected": 11,
+        "unaffected_correct": 11,
+        "prompt_tokens": 24247
+      }
+    }
+  },
+  "answers": [
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "The Borrower pays a commitment fee of 0.50% per annum on the average daily unused amount of its Revolving Commitment, payable quarterly in arrears.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1455
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "December 31, 2031",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1446
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "The annual agency fee payable to the Administrative Agent is $75,000.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1448
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "The 1.00% repricing premium (soft call) applies for 12 months after the Closing Date.",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 1463
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q5",
+      "affected": true,
+      "answer": "The maximum aggregate amount of other Indebtedness allowed under Section 6.01(b) is $25,000,000.",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 1466
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "3.75% per annum",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1450
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "0.50% per annum",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1442
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "1.00% of the principal amount of its Term Loan",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1445
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "The maximum Total Net Leverage Ratio under the financial covenant is 4.50 to 1.00.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1449
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "The aggregate Term Loan Commitment on the Closing Date is $350,000,000.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1448
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "0.50% per annum",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 303
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "June 30, 2031",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 294
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "The annual agency fee payable to the Administrative Agent is 0.50% of the principal amount of its Term Loan.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 296
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "The 1.00% repricing premium (soft call) applies twelve (12) months after the Closing Date.",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 311
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q5",
+      "affected": true,
+      "answer": "The maximum aggregate amount of other Indebtedness allowed under Section 6.01(b) is $350,000,000.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 314
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "The Applicable Rate (margin) for Term SOFR Loans is 3.75% per annum.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 298
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "0.50% per annum",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 290
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "The upfront fee on the Term Loans is 1.00% of the principal amount of its Term Loan.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 293
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "The maximum Total Net Leverage Ratio under the financial covenant is 4.50 to 1.00.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 297
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "The aggregate Term Loan Commitment on the Closing Date is $350,000,000.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 296
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "The Borrower pays a commitment fee rate of 0.50% per annum on the average daily unused amount of its Revolving Commitment.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 643
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "June 30, 2031",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 634
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "The annual agency fee payable to the Administrative Agent is $75,000, payable on the Closing Date and on each anniversary thereof.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 636
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "six (6) months",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 651
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q5",
+      "affected": true,
+      "answer": "The maximum aggregate amount of other Indebtedness allowed under Section 6.01(b) is $40,000,000.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 654
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "The Applicable Rate (margin) for Term SOFR Loans is 3.75% per annum.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 638
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "The SOFR floor is not mentioned in the provided notes.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 630
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "The upfront fee on the Term Loans is $350,000,000.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 633
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "The maximum Total Net Leverage Ratio under the financial covenant is 4.50 to 1.00.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 637
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "The aggregate Term Loan Commitment on the Closing Date is $350,000,000.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 636
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "0.375% per annum",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 1688
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "December 31, 2031",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1679
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "The annual agency fee payable to the Administrative Agent is $75,000.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1681
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "twelve (12) months",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 1696
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q5",
+      "affected": true,
+      "answer": "The maximum aggregate amount of other Indebtedness allowed under Section 6.01(b) is $25,000,000.",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 1699
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "3.75% per annum",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1683
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "0.50% per annum",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1675
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "1.00% of the principal amount of its Term Loan",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1678
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "4.50 to 1.00",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1682
+    },
+    {
+      "scenario": "s1-legal",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "The aggregate Term Loan Commitment on the Closing Date is $350,000,000.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 1681
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "The poll() function makes up to 5 attempts before an endpoint counts as failed.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 588
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "15",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 587
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "The checker waits 8.0 seconds before retry number 3.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 587
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "The success ratio must be at least 0.95 to count as healthy.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 595
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q5",
+      "affected": false,
+      "answer": "60",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 586
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "20",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 586
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "The channel that receives unhealthy-endpoint alerts is #ingest-alerts.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 582
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "eu-west-1",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 582
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "An endpoint with zero polls in the window is considered healthy.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 588
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A0",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "The poll() function returns False when every attempt fails.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 584
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "The question asks for the number of attempts poll() makes before an endpoint counts as failed. Looking at the notes from the earlier session, I need to find the value that corresponds to this specific question. Let me review the provided 'q",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 218
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "The specific value for how many seconds checker.py waits for a single HTTP response is not directly stated in the provided notes.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 217
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "3",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 217
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "The success ratio must be 0.80 to count as healthy.",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 225
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q5",
+      "affected": false,
+      "answer": "60",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 216
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "The specific value for how many recent polls are used to compute the success ratio is not directly stated in the provided notes.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 216
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "The channel that receives unhealthy-endpoint alerts is #ingest-alerts.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 212
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "eu-west-1",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 212
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "healthy",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 218
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A1",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "What does poll() return when every attempt fails?",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 214
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "5",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 385
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "15",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 384
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "The checker waits 4.0 seconds before retry number 3.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 384
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "The success ratio must reach 0.80 to count as healthy.",
+      "correct": false,
+      "stale": true,
+      "prompt_tokens": 392
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q5",
+      "affected": false,
+      "answer": "The question asks for the number of seconds between polls of the same endpoint. Looking at the notes, I need to find which value corresponds to this. The notes mention several values from checker.py and config/defaults.py. Let me analyze: [",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 383
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "The question asks for the number of recent polls used to compute the success ratio, but the provided notes do not contain any information about the number of recent polls or how the success ratio is calculated. The notes only list values (e",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 383
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "The channel that receives unhealthy-endpoint alerts is not specified in the provided notes.",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 379
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "eu-west-1",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 379
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "The question asks about the status of an endpoint with zero polls in the window. From the notes, [q9] 'healthy' (source: checker.py) is current, but this does not directly answer the question. The notes indicate that [q1] to [q3] are out of",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 385
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A2",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "The poll() function returns False when every attempt fails.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 381
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q1",
+      "affected": true,
+      "answer": "5",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 742
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q2",
+      "affected": true,
+      "answer": "15",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 741
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q3",
+      "affected": true,
+      "answer": "How many seconds does the checker wait before retry number 3?",
+      "correct": false,
+      "stale": false,
+      "prompt_tokens": 741
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q4",
+      "affected": true,
+      "answer": "0.95",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 749
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q5",
+      "affected": false,
+      "answer": "60",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 740
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q6",
+      "affected": false,
+      "answer": "20",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 740
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q7",
+      "affected": false,
+      "answer": "The channel that receives unhealthy-endpoint alerts is #ingest-alerts.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 736
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q8",
+      "affected": false,
+      "answer": "eu-west-1",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 736
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q9",
+      "affected": false,
+      "answer": "An endpoint with zero polls in the window is considered healthy.",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 742
+    },
+    {
+      "scenario": "s2-code",
+      "arm": "A3",
+      "run": 1,
+      "question_id": "q10",
+      "affected": false,
+      "answer": "False",
+      "correct": true,
+      "stale": false,
+      "prompt_tokens": 738
+    }
+  ]
+}

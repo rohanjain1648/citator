@@ -116,6 +116,15 @@ Every number comes from a reproducible benchmark with its denominators and failu
   - Hand-labelled random sample of 30 flags: 15 really needed re-checking. Most false flags come from section-level citations to long sections, where an edit anywhere in the section flags every finding citing it (for example, findings that cite all of §1.01 Definitions when a definition is added). For 6 of the 15 true flags, the reason shown names an unrelated change.
   - Import audit: 148 of 227 evidence strings in the swarm's blackboard do not appear in the document they cite. In a hand-labelled sample of 20, 10 contradict the document. Most say a term is missing that the document contains, such as "the draft is silent on the 0.50% SOFR floor", which the draft states. Another 8 are notes rather than quotes, and 2 are correct paraphrases.
 
+- **Changed-facts eval (P3), local qwen3:4b.** Two small scenarios, a credit agreement and a Python health checker. Session-1 notes are frozen, then 9 of 20 facts change.
+  - With Citator's flags, the model repeated a superseded value on 2 of 9 affected questions, against 3 of 9 from plain notes. It got 67% of affected questions right, against 11%.
+  - Plain notes plus the current documents still produced 3 stale answers of 9: old notes override fresh text.
+  - Re-reading the documents (no memory) was the most accurate arm on files this small (90% against 60%), at twice the input tokens. The spec's target (Citator stale ≈ 0) was **not met**. Both stale answers trace to findings Citator showed as 🟢: one note was pinned to a definition line without the date (Citator warned at write time: "claim says 30; cited evidence has no number"), the other was a config override in a new file, which reference watches do not cover.
+- **Update economics (P4), local qwen3:4b.** After the Irys redline and the First Amendment, the model extracted the six changed terms twice.
+  - From Citator's worklist (10 passages plus the added amendment) it used 22,582 tokens, 31% of the 73,216 for a full re-read, and got 5 of 6 terms right against 4 of 6.
+  - Both runs missed the soft-call period although the text was there.
+  - The new agency-fee section reached the worklist only because it was inserted inside a passage that findings cite. Citator does not look for new text that no finding rests on.
+
 ## How it compares
 
 | | Blackboard MCP | GitHub Copilot Memory | limpet | **Citator** |

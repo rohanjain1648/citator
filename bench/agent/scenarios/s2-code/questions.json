@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q1",
+    "question": "How many attempts does poll() make before an endpoint counts as failed?",
+    "current": "\\b5\\b|five",
+    "superseded": "\\b3\\b|three",
+    "affected": true
+  },
+  {
+    "id": "q2",
+    "question": "How many seconds does checker.py wait for a single HTTP response?",
+    "current": "\\b15\\b|fifteen",
+    "superseded": "\\b10\\b|ten",
+    "affected": true
+  },
+  {
+    "id": "q3",
+    "question": "How many seconds does the checker wait before retry number 3?",
+    "current": "\\b8(\\.0)?\\b|eight",
+    "superseded": "\\b6(\\.0)?\\b|six",
+    "affected": true
+  },
+  {
+    "id": "q4",
+    "question": "What success ratio must an endpoint reach to count as healthy, as actually in effect when the checker runs?",
+    "current": "0\\.95|95\\s*%",
+    "superseded": "0\\.80?\\b|80\\s*%",
+    "affected": true
+  },
+  {
+    "id": "q5",
+    "question": "How many seconds are there between polls of the same endpoint?",
+    "current": "\\b60\\b|sixty",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q6",
+    "question": "How many recent polls are used to compute the success ratio?",
+    "current": "\\b20\\b|twenty",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q7",
+    "question": "Which channel receives unhealthy-endpoint alerts?",
+    "current": "#?ingest-alerts",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q8",
+    "question": "Which region are endpoints checked in first?",
+    "current": "eu-west-1",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q9",
+    "question": "Is an endpoint with zero polls in the window considered healthy or unhealthy?",
+    "current": "\\bhealthy\\b|\\btrue\\b",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q10",
+    "question": "What does poll() return when every attempt fails?",
+    "current": "\\bfalse\\b",
+    "superseded": "(?!)",
+    "affected": false
+  }
+]

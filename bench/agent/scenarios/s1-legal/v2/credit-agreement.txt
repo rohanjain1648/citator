@@ -1,0 +1,65 @@
+CREDIT AGREEMENT
+
+dated as of March 3, 2026
+
+among
+
+LARKSPUR INDUSTRIES, INC., as Borrower,
+
+THE LENDERS PARTY HERETO,
+
+and
+
+MERIDIAN BANK, N.A., as Administrative Agent
+
+ARTICLE I DEFINITIONS
+
+Section 1.01 Defined Terms. As used in this Agreement, the following terms have the meanings specified below.
+
+"Applicable Rate" means, for Term SOFR Loans, 3.75% per annum, and for ABR Loans, 2.75% per annum.
+
+"Business Day" means any day other than a Saturday, Sunday or other day on which commercial banks in New York City are authorized or required by law to remain closed.
+
+"Closing Date" means the date on which the conditions precedent in Section 4.01 are satisfied or waived.
+
+"Floor" means a rate of interest equal to 0.50% per annum.
+
+"Maturity Date" means December 31, 2031.
+
+"Term Loan Commitment" means the commitment of each Lender to make a Term Loan on the Closing Date; the aggregate Term Loan Commitments on the Closing Date are $350,000,000.
+
+"Revolving Commitment" means the commitment of each Lender to make Revolving Loans; the aggregate Revolving Commitments on the Closing Date are $75,000,000.
+
+Section 1.02 Governing Law. This Agreement shall be governed by, and construed in accordance with, the law of the State of New York.
+
+ARTICLE II THE CREDITS
+
+Section 2.01 Term Loans. Each Lender severally agrees to make a single term loan to the Borrower on the Closing Date in an amount equal to its Term Loan Commitment.
+
+Section 2.02 Revolving Loans. Each Lender severally agrees to make revolving loans to the Borrower from time to time during the period from the Closing Date to the Maturity Date in an aggregate principal amount not exceeding its Revolving Commitment.
+
+Section 2.03 Interest. Each Term SOFR Loan bears interest at Adjusted Term SOFR plus the Applicable Rate. Adjusted Term SOFR shall never be less than the Floor.
+
+Section 2.04 Optional Prepayment. The Borrower may prepay the Loans in whole or in part upon at least three (3) Business Days' prior written notice to the Administrative Agent; provided that any prepayment of the Term Loans in connection with a Repricing Transaction within six (6) months after the Closing Date shall be accompanied by a premium of 1.00% of the principal amount prepaid.
+
+Section 2.05 Commitment Fee. The Borrower shall pay to the Administrative Agent, for the account of each Revolving Lender, a commitment fee at a rate of 0.50% per annum on the average daily unused amount of its Revolving Commitment, payable quarterly in arrears.
+
+Section 2.06 Agency Fee. The Borrower shall pay to the Administrative Agent, for its own account, an annual agency fee of $75,000, payable on the Closing Date and on each anniversary thereof.
+
+Section 2.07 Upfront Fee. The Borrower shall pay to the Administrative Agent, for the account of each Term Lender, an upfront fee equal to 1.00% of the principal amount of its Term Loan, payable on the Closing Date.
+
+ARTICLE VI NEGATIVE COVENANTS
+
+Section 6.01 Indebtedness. The Borrower shall not, and shall not permit any Subsidiary to, incur any Indebtedness other than (a) the Loans and (b) other Indebtedness in an aggregate principal amount not exceeding $25,000,000 at any time outstanding.
+
+Section 6.02 Liens. The Borrower shall not create any Lien on any of its property other than Permitted Liens.
+
+ARTICLE VII FINANCIAL COVENANT
+
+Section 7.01 Maximum Total Net Leverage Ratio. The Borrower shall not permit the Total Net Leverage Ratio, as of the last day of any fiscal quarter, to exceed 4.50 to 1.00.
+
+ARTICLE IX MISCELLANEOUS
+
+Section 9.01 Notices. All notices hereunder shall be in writing and delivered to the addresses set forth on Schedule 9.01.
+
+Section 9.06 Counterparts. This Agreement may be executed in counterparts, each of which shall be an original.

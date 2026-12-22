@@ -1,0 +1,123 @@
+{
+  "scenario": "s2-code",
+  "model": "qwen3:4b",
+  "created": "2026-12-22T21:50:45.040Z",
+  "findings": [
+    {
+      "question_id": "q1",
+      "content": "3",
+      "document": "checker.py",
+      "evidence": "MAX_RETRIES = 3"
+    },
+    {
+      "question_id": "q2",
+      "content": "10",
+      "document": "checker.py",
+      "evidence": "REQUEST_TIMEOUT_S = 10"
+    },
+    {
+      "question_id": "q3",
+      "content": "4.0",
+      "document": "checker.py",
+      "evidence": "return 2.0 * attempt"
+    },
+    {
+      "question_id": "q4",
+      "content": "0.80",
+      "document": "config/defaults.py",
+      "evidence": "HEALTH_THRESHOLD = 0.80"
+    },
+    {
+      "question_id": "q5",
+      "content": "60",
+      "document": "checker.py",
+      "evidence": "POLL_INTERVAL_S = 60"
+    },
+    {
+      "question_id": "q6",
+      "content": "20",
+      "document": "checker.py",
+      "evidence": "WINDOW_SIZE = 20"
+    },
+    {
+      "question_id": "q7",
+      "content": "#ingest-alerts",
+      "document": "config/defaults.py",
+      "evidence": "ALERT_CHANNEL = \"#ingest-alerts\""
+    },
+    {
+      "question_id": "q8",
+      "content": "eu-west-1",
+      "document": "config/defaults.py",
+      "evidence": "PRIMARY_REGION = \"eu-west-1\""
+    },
+    {
+      "question_id": "q9",
+      "content": "healthy",
+      "document": "checker.py",
+      "evidence": "if total == 0:\\n    return True"
+    },
+    {
+      "question_id": "q10",
+      "content": "False",
+      "document": "checker.py",
+      "evidence": "return False"
+    }
+  ],
+  "receipts": [
+    {
+      "question_id": "q1",
+      "status": "pinned",
+      "line": "✓ pinned checker.py L12 · low_specificity"
+    },
+    {
+      "question_id": "q2",
+      "status": "pinned",
+      "line": "✓ pinned checker.py L15 · low_specificity"
+    },
+    {
+      "question_id": "q3",
+      "status": "pinned",
+      "line": "✓ pinned checker.py L26 · ⚠ claim says 4.0; cited evidence says 2.0"
+    },
+    {
+      "question_id": "q4",
+      "status": "pinned",
+      "line": "✓ pinned config/defaults.py L4 · low_specificity"
+    },
+    {
+      "question_id": "q5",
+      "status": "pinned",
+      "line": "✓ pinned checker.py L18 · low_specificity"
+    },
+    {
+      "question_id": "q6",
+      "status": "pinned",
+      "line": "✓ pinned checker.py L21 · low_specificity"
+    },
+    {
+      "question_id": "q7",
+      "status": "pinned",
+      "line": "✓ pinned config/defaults.py L7 · low_specificity"
+    },
+    {
+      "question_id": "q8",
+      "status": "pinned",
+      "line": "✓ pinned config/defaults.py L10 · low_specificity"
+    },
+    {
+      "question_id": "q9",
+      "status": "pinned",
+      "line": "✓ pinned checker.py L31–32 · paraphrased (0.80)"
+    },
+    {
+      "question_id": "q10",
+      "status": "pinned",
+      "line": "✓ pinned checker.py L50 · low_specificity"
+    }
+  ],
+  "tokens": {
+    "prompt": 688,
+    "completion": 457
+  }
+}

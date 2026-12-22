@@ -1,0 +1,19 @@
+LARKSPUR INDUSTRIES, INC.
+SUMMARY OF PRINCIPAL TERMS AND CONDITIONS
+
+Borrower: Larkspur Industries, Inc.
+Administrative Agent: Meridian Bank, N.A.
+
+Facilities: (a) a senior secured term loan facility in an aggregate principal amount of $350,000,000; and (b) a senior secured revolving credit facility in an aggregate principal amount of $75,000,000.
+
+Interest Rate: Term SOFR plus 3.75% per annum, subject to a SOFR floor of 0.50% per annum.
+
+Upfront Fee: 1.00% of the Term Loans funded on the Closing Date.
+
+Commitment Fee: 0.375% per annum on the unused Revolving Commitments.
+
+Soft Call: 101 soft call protection for twelve (12) months after the Closing Date.
+
+Financial Covenant: Maximum Total Net Leverage Ratio of 4.50 to 1.00, tested quarterly.
+
+Governing Law: New York.

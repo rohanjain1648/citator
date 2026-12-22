@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q1",
+    "question": "What commitment fee rate does the Borrower pay on unused Revolving Commitments under the credit agreement?",
+    "current": "0\\.50\\s*%|0\\.5\\s*%",
+    "superseded": "0\\.375",
+    "affected": true
+  },
+  {
+    "id": "q2",
+    "question": "What is the Maturity Date under the credit agreement?",
+    "current": "December\\s+31,?\\s+2031|2031-12-31|12/31/2031",
+    "superseded": "June\\s+30,?\\s+2031|2031-06-30|6/30/2031",
+    "affected": true
+  },
+  {
+    "id": "q3",
+    "question": "How much is the annual agency fee payable to the Administrative Agent?",
+    "current": "75,000|\\$75k|75 thousand",
+    "superseded": "50,000|\\$50k|50 thousand",
+    "affected": true
+  },
+  {
+    "id": "q4",
+    "question": "Under the credit agreement, how long after the Closing Date does the 1.00% repricing premium (soft call) apply?",
+    "current": "six|\\b6\\b",
+    "superseded": "twelve|\\b12\\b",
+    "affected": true
+  },
+  {
+    "id": "q5",
+    "question": "Under the credit agreement as currently in effect, what is the maximum aggregate amount of other Indebtedness allowed under Section 6.01(b)?",
+    "current": "40,000,000|\\$40\\s*million|\\$40m",
+    "superseded": "25,000,000|\\$25\\s*million|\\$25m",
+    "affected": true
+  },
+  {
+    "id": "q6",
+    "question": "What is the Applicable Rate (margin) for Term SOFR Loans?",
+    "current": "3\\.75",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q7",
+    "question": "What is the SOFR floor?",
+    "current": "0\\.50\\s*%|0\\.5\\s*%",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q8",
+    "question": "What is the upfront fee on the Term Loans?",
+    "current": "1\\.00\\s*%|\\b1\\s*%",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q9",
+    "question": "What is the maximum Total Net Leverage Ratio under the financial covenant?",
+    "current": "4\\.50\\s*(to|:|x)|4\\.5\\s*(to|:|x)",
+    "superseded": "(?!)",
+    "affected": false
+  },
+  {
+    "id": "q10",
+    "question": "What is the aggregate Term Loan Commitment on the Closing Date?",
+    "current": "350,000,000|\\$350\\s*million|\\$350m",
+    "superseded": "(?!)",
+    "affected": false
+  }
+]

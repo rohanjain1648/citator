@@ -1,0 +1,73 @@
+{
+  "model": "qwen3:4b",
+  "ollama": "0.40.25",
+  "options": {
+    "temperature": 0,
+    "seed": 1,
+    "num_ctx": 8192,
+    "think": false,
+    "chunk_chars": 12000
+  },
+  "citator_budget": {
+    "passages": 10,
+    "tokens": 21899,
+    "full_tokens": 74451,
+    "docs": 1
+  },
+  "full": {
+    "calls": 27,
+    "prompt_tokens": 71559,
+    "completion_tokens": 1657,
+    "ms": 1361637,
+    "values": {
+      "term_sofr_margin": "4.50% per annum",
+      "agency_fee": "Agency Fee",
+      "commitment_fee_rate": "0.50%",
+      "max_first_lien_net_leverage": "5.25 to 1.00",
+      "debt_basket_change": "$25,000,000"
+    },
+    "parse_errors": 0,
+    "grade": {
+      "commitment_fee_rate": "right",
+      "soft_call_period": "missing",
+      "term_sofr_margin": "right",
+      "agency_fee": "wrong",
+      "debt_basket_change": "right",
+      "max_first_lien_net_leverage": "right"
+    }
+  },
+  "targeted": {
+    "calls": 9,
+    "prompt_tokens": 21990,
+    "completion_tokens": 592,
+    "ms": 422399,
+    "values": {
+      "term_sofr_margin": "4.50% per annum",
+      "commitment_fee_rate": "0.50% per annum",
+      "agency_fee": "$150,000",
+      "max_first_lien_net_leverage": "5.25 to 1.00",
+      "debt_basket_change": "$25,000,000"
+    },
+    "parse_errors": 0,
+    "grade": {
+      "commitment_fee_rate": "right",
+      "soft_call_period": "missing",
+      "term_sofr_margin": "right",
+      "agency_fee": "right",
+      "debt_basket_change": "right",
+      "max_first_lien_net_leverage": "right"
+    },
+    "passages": 10,
+    "added_docs": [
+      "amendment-1.txt"
+    ],
+    "in_context": {
+      "commitment_fee_rate": true,
+      "soft_call_period": true,
+      "term_sofr_margin": true,
+      "agency_fee": true,
+      "debt_basket_change": true,
+      "max_first_lien_net_leverage": true
+    }
+  }
+}
