@@ -1,0 +1,21 @@
+{
+  "task_instruction": "Compare the credit agreement against the term sheet.",
+  "documents": [
+    { "id": "doc_aaaa1111", "name": "credit-agreement.txt", "size_bytes": 4000, "headings": ["Full Document"], "read_status": "fully_read", "sections_read": [] },
+    { "id": "doc_bbbb2222", "name": "term-sheet.txt", "size_bytes": 900, "headings": ["Full Document"], "read_status": "fully_read", "sections_read": [] }
+  ],
+  "entries": [
+    { "id": "e10", "type": "observation", "content": "The annual agency fee is $50,000.", "source": { "document": "credit-agreement.txt", "section": null, "evidence": "an annual agency fee of $50,000" }, "epistemic": null, "created_by": { "worker_id": "flash_extractor", "description": "extraction", "iteration": 2 }, "confidence": 0.95, "verified": null, "tags": ["fees"], "status": "active", "supports": [], "contradicts": [], "supersedes": [], "addresses_signals": [] },
+    { "id": "e11", "type": "observation", "content": "Section 2.07 sets an upfront fee of 1.00%.", "source": { "document": "Credit Agreement", "section": "Section 2.07            Upfront Fee (part 1)", "evidence": "" }, "epistemic": null, "created_by": { "worker_id": "flash_extractor", "description": "extraction", "iteration": 2 }, "confidence": 0.9, "verified": null, "tags": [], "status": "active", "supports": [], "contradicts": [], "supersedes": [], "addresses_signals": [] },
+    { "id": "e12", "type": "observation", "content": "The agreement contains general terms for permitted assigns.", "source": { "document": "credit-agreement.txt", "section": "Full Document (part 3)", "evidence": "" }, "epistemic": null, "created_by": { "worker_id": "flash_extractor", "description": "extraction", "iteration": 3 }, "confidence": 0.7, "verified": null, "tags": [], "status": "active", "supports": [], "contradicts": [], "supersedes": [], "addresses_signals": [] },
+    { "id": "e13", "type": "analysis", "content": "Total fees exceed the term sheet.", "source": { "document": "credit-agreement.txt", "section": null, "evidence": "" }, "epistemic": { "classification": "inference" }, "created_by": { "worker_id": "flash_analyst", "description": "analysis", "iteration": 5 }, "confidence": 0.9, "verified": null, "tags": [], "status": "active", "supports": ["e10", "e11", "e99"], "contradicts": ["e12"], "supersedes": [], "addresses_signals": ["s1"] },
+    { "id": "e14", "type": "observation", "content": "Notices must be in writing.", "source": { "document": "term-sheet.txt; credit-agreement.txt", "section": null, "evidence": "All notices shall be in writing." }, "epistemic": null, "created_by": { "worker_id": "flash_extractor", "description": "extraction", "iteration": 4 }, "confidence": 0.8, "verified": null, "tags": [], "status": "active", "supports": [], "contradicts": [], "supersedes": [], "addresses_signals": [] },
+    { "id": "e15", "type": "strategy", "content": "Plan: extract then compare.", "source": null, "epistemic": null, "created_by": { "worker_id": "seed_planner", "description": "plan", "iteration": 0 }, "confidence": 0.9, "verified": null, "tags": [], "status": "active", "supports": [], "contradicts": [], "supersedes": [], "addresses_signals": [] }
+  ],
+  "signals": [
+    { "id": "s1", "type": "question", "content": "Do the fees match the term sheet?", "origin_entry": "seed_plan", "priority": "high", "status": "addressed", "addressed_by": "e13" }
+  ],
+  "iteration": 12,
+  "total_tokens_used": 1000,
+  "token_budget": 3000000
+}

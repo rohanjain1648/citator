@@ -20,7 +20,7 @@ import {
   renderAddSignal, renderGetState, renderMarkRead, renderSearch,
   renderConvergence, renderSynthesis, renderIterate, renderSnapshot,
   renderExportConfirmation, renderDiagramConfirmation,
-  renderFreshness, renderReverify, renderWatch, synthesisSets, entryFlag, isStale,
+  renderFreshness, renderReverify, renderWatch, renderBackfill, synthesisSets, entryFlag, isStale,
 } from "../render/fmt.js";
 import { renderMermaidDiagram } from "../render/mermaid.js";
 import { renderBlackboardExportHtml } from "../render/html.js";
@@ -29,6 +29,7 @@ import { CitatorError } from "../errors.js";
 import { makeCtx, type BoardCtx } from "../board/context.js";
 import { ensureFresh, watchCorpus, type FreshnessReport } from "../board/freshness.js";
 import { applyReverify } from "../board/reverify.js";
+import { backfillBoard } from "../board/backfill.js";
 import { explicitMatches, fingerprint } from "../core/watches.js";
 import { freshnessJson, renderBanner } from "../render/banner.js";
 import { registerDocument } from "../board/documents.js";
@@ -752,6 +753,25 @@ export function createServer(opts: ServerOptions): McpServer {
         entry.watches = [...(entry.watches ?? []), watch];
         const payload = { entry_id, watch, matches: items.slice(0, 20), corpus: corpus.map(c => c.key) };
         return toolResult(payload, renderWatch(entry_id, watch));
+      }, { recheck: true })),
+  );
+
+  // ── Tool: bb_backfill (Citator) ───────────────────────────────────────
+
+  server.registerTool(
+    "bb_backfill",
+    {
+      description: "Give legacy or unanchored findings a receipt, deterministically (no LLM): for each active entry without one, find the single sentence of its cited document that clearly supports it. Weak or ambiguous matches are left unanchored rather than guessed.",
+      inputSchema: {
+        blackboard_id: z.string().describe("The blackboard ID."),
+        min_score: z.number().min(0).max(2).optional().describe("Minimum match score (default 0.55)."),
+        min_margin: z.number().min(0).max(1).optional().describe("Minimum lead over the next-best passage (default 0.08)."),
+      },
+    },
+    async ({ blackboard_id, min_score, min_margin }) =>
+      guarded(() => onBoard(blackboard_id, async (bb, f) => {
+        const r = await backfillBoard(f.ctx, bb, { minScore: min_score, minMargin: min_margin });
+        return toolResult(r, renderBackfill(r));
       }, { recheck: true })),
   );
 

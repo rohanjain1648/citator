@@ -19,7 +19,7 @@ const NUM = String.raw`\d+(?:\.\d+)*(?:\([a-z0-9]+\))*`;
 const REF = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:Sections?|Secs?\.|§§?)\s*(${NUM})((?:\s*(?:,|and|or|through|to)\s*(?:${NUM}))*)`, "giu");
 const LIST_ITEM = new RegExp(NUM, "gi");
 /** Words whose trailing period does not end a sentence. */
-const ABBREV = new Set(["sec", "secs", "no", "nos", "art", "arts", "inc", "corp", "co", "ltd", "e.g", "i.e", "etc", "vs", "mr", "ms", "mrs", "dr", "st", "u.s", "para", "paras", "cl"]);
+export const ABBREV = new Set(["sec", "secs", "no", "nos", "art", "arts", "inc", "corp", "co", "ltd", "e.g", "i.e", "etc", "vs", "mr", "ms", "mrs", "dr", "st", "u.s", "para", "paras", "cl"]);
 const MAX_SENTENCE = 600;
 
 function isBoundary(text: string, i: number): boolean {

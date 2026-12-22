@@ -929,3 +929,15 @@ export function renderWatch(entryId: string, w: { id: string; kind: string; patt
     boxBot(),
   ].join("\n");
 }
+
+export function renderBackfill(r: { anchored: number; skipped: number; items: Array<{ entry_id: string; status: string; locator?: string; score?: number; reason?: string }> }): string {
+  const lines = [boxTop("Citator", "bb_backfill"), boxLine(`${r.anchored} anchored · ${r.skipped} left unanchored`)];
+  for (const i of r.items.slice(0, 30)) {
+    lines.push(boxLine(i.status === "anchored"
+      ? `✓ ${i.entry_id} → ${truncate(i.locator ?? "", BOX_W - 24)} (${i.score?.toFixed(2)})`
+      : `· ${i.entry_id}: ${truncate(i.reason ?? "", BOX_W - 12)}`));
+  }
+  if (r.items.length > 30) lines.push(boxLine(`… ${r.items.length - 30} more`));
+  lines.push(boxBot());
+  return lines.join("\n");
+}

@@ -29,10 +29,10 @@ const redline = () => writeFileSync(join(p.root, "credit-agreement.txt"), AGREEM
 describe("enforcement at the point of use", () => {
   afterEach(async () => { await h?.close(); p?.cleanup(); });
 
-  test("tools/list = 14 upstream + bb_freshness, bb_reverify, bb_watch", async () => {
+  test("tools/list = 14 upstream + bb_freshness, bb_reverify, bb_watch, bb_backfill", async () => {
     await setup([]);
     const tools = await h.tools();
-    expect(tools).toEqual(expect.arrayContaining([...UPSTREAM, "bb_freshness", "bb_reverify", "bb_watch"]));
+    expect(tools).toEqual(expect.arrayContaining([...UPSTREAM, "bb_freshness", "bb_reverify", "bb_watch", "bb_backfill"]));
   });
 
   test("banner in rich output after change; absent when all green", async () => {
