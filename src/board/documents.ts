@@ -83,7 +83,7 @@ function nextDocId(bb: Blackboard): string {
   return `doc_${max + 1}`;
 }
 
-interface Content {
+export interface Content {
   text: string;
   kind?: Document["kind"];
   extractor?: string;
@@ -91,7 +91,7 @@ interface Content {
   headings: { line: number; level: number; title: string }[];
 }
 
-async function fromPath(root: string, p: string): Promise<Content & { rel: string }> {
+export async function fromPath(root: string, p: string): Promise<Content & { rel: string }> {
   const { abs, rel } = resolveProjectPath(root, p);
   const { bytes, kind } = readSource(abs);
   const ex = await extractBuffer(bytes, kind, basename(abs));
@@ -103,7 +103,7 @@ function sectionTitles(text: string, headings: Content["headings"]): string[] {
 }
 
 /** Appends a version (and its snapshot) and makes it current. */
-function addVersion(ctx: BoardCtx, bb: Blackboard, doc: Document, c: Content): void {
+export function addVersion(ctx: BoardCtx, bb: Blackboard, doc: Document, c: Content): void {
   const version = (doc.version ?? 0) + 1;
   const content_hash = sha256(c.text);
   const snapshot = writeSnapshot(ctx.root, bb.id, doc.id, version, c.text);

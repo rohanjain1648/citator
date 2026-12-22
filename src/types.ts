@@ -181,6 +181,8 @@ export interface Freshness {
   caused_by?: string[];
   /** Count of transitive dependents. */
   impact?: number;
+  /** "<doc_id>v<version>" a red verdict was computed against (lets later checks reuse it). */
+  against?: string;
 }
 
 export interface Watch {
