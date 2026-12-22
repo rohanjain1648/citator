@@ -1,0 +1,91 @@
+{
+  "id": "abc12345",
+  "task": "Compare vendor proposals",
+  "iteration": 2,
+  "entries": [
+    {
+      "id": "e1",
+      "type": "observation",
+      "label": "Vendor A price",
+      "content": "Vendor A quotes $120,000 per year.",
+      "source": { "document": "doc_1", "section": "Pricing", "evidence": "$120,000 per year" },
+      "confidence": 0.9,
+      "status": "active",
+      "tags": ["pricing"],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": ["e3"],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e2",
+      "type": "observation",
+      "label": "Vendor B price",
+      "content": "Vendor B quotes $95,000 per year.",
+      "source": { "document": "doc_2", "section": "Pricing", "evidence": "$95,000 annually" },
+      "confidence": 0.85,
+      "status": "active",
+      "tags": ["pricing"],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": ["Does Vendor B include support?"],
+      "supports_entries": ["e3"],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e3",
+      "type": "analysis",
+      "label": "Vendor B is cheaper",
+      "content": "Vendor B is about 21% cheaper than Vendor A.",
+      "source": null,
+      "confidence": 0.8,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 1,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    }
+  ],
+  "signals": [
+    {
+      "id": "s1",
+      "type": "question",
+      "content": "Does Vendor B include support?",
+      "origin_entry": "e2",
+      "priority": "medium",
+      "status": "open",
+      "addressed_by": null,
+      "iteration_created": 0
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc_1",
+      "name": "vendor_a.txt",
+      "text": "# Vendor A Proposal\n\n## Pricing\nAnnual license: $120,000 per year.\n",
+      "sections": ["Vendor A Proposal", "Pricing"],
+      "sections_read": ["Pricing"],
+      "read_status": "partially_read"
+    },
+    {
+      "id": "doc_2",
+      "name": "vendor_b.txt",
+      "text": "# Vendor B Proposal\n\n## Pricing\nLicense: $95,000 annually, support extra.\n",
+      "sections": ["Vendor B Proposal", "Pricing"],
+      "sections_read": [],
+      "read_status": "unread"
+    }
+  ],
+  "metadata": {},
+  "created_at": "2026-12-01T10:00:00.000Z",
+  "updated_at": "2026-12-01T11:00:00.000Z"
+}
