@@ -58,7 +58,7 @@ const WORD_CHAR = /[\p{L}\p{M}\p{N}]/u;
 const isDigit = (c: string | undefined) => c !== undefined && c >= "0" && c <= "9";
 
 /** True when a boundary at `p` would split a word or a number ("$5|0,000", "agency fee|s"). */
-function cuts(s: string, p: number): boolean {
+export function cuts(s: string, p: number): boolean {
   if (p <= 0 || p >= s.length) return false;
   const a = s[p - 1];
   const b = s[p];
@@ -69,7 +69,7 @@ function cuts(s: string, p: number): boolean {
 }
 
 /** Occurrences of `needle` in `hay` that begin and end on token boundaries. */
-function occurrences(hay: string, needle: string, from = 0, maxStart = Infinity): number[] {
+export function occurrences(hay: string, needle: string, from = 0, maxStart = Infinity): number[] {
   const out: number[] = [];
   if (!needle) return out;
   for (let i = hay.indexOf(needle, from); i !== -1 && i <= maxStart && out.length < MAX_OCCURRENCES; i = hay.indexOf(needle, i + 1)) {
@@ -247,9 +247,10 @@ const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /**
  * Locate `quote` in `text` (already normalized). With `within` (usually the cited section), an
- * occurrence inside it is preferred and several occurrences are then not ambiguous.
+ * occurrence inside it is preferred and several occurrences are then not ambiguous. `checkNumbers:
+ * false` lets a fuzzy match differ in its numbers (verification looks for an edited passage).
  */
-export function findQuote(text: string, quote: string, opts: { within?: Span } = {}): AnchorResult {
+export function findQuote(text: string, quote: string, opts: { within?: Span; checkNumbers?: boolean } = {}): AnchorResult {
   const q = cleanQuote(quote);
   if (!q) return { found: false };
   const { within } = opts;
@@ -280,7 +281,7 @@ export function findQuote(text: string, quote: string, opts: { within?: Span } =
   if (looseSpans.length > 0) return hit("loose", looseSpans, 1);
 
   const candidates = fuzzyCandidates(p, qTokens);
-  const passages = candidates.map(c => ({ ...c, ok: numbersAgree(q, text.slice(c.span.start, c.span.end)) }));
+  const passages = candidates.map(c => ({ ...c, ok: opts.checkNumbers === false || numbersAgree(q, text.slice(c.span.start, c.span.end)) }));
   const accepted = qTokens.length >= 4 ? passages.filter(c => c.score >= FUZZY_THRESHOLD && c.ok) : [];
   if (accepted.length > 0) {
     const { span } = pick(accepted.map(c => c.span), within);

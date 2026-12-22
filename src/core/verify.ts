@@ -1,0 +1,258 @@
+// Receipt verification (spec §6.5): given the text a receipt was pinned to and the document's
+// text now, decide whether the cited words are current, moved, changed or removed. Deterministic,
+// no model calls. Only text that was *inserted* can be a move target, so a look-alike that was
+// already in the document never absorbs a receipt whose own passage changed.
+
+import { diffLines, diffWordsWithSpace } from "diff";
+import { contextAround, cuts, findQuote, occurrences } from "./anchor.js";
+import { sha256 } from "./hash.js";
+import { loose } from "./normalize.js";
+import { detectSections, findSection, type Section } from "./sections.js";
+
+export interface Segment {
+  o0: number;
+  o1: number;
+  n0: number;
+  n1: number;
+  eq: boolean;
+}
+
+export interface VerifyResult {
+  status: "current" | "moved" | "changed" | "removed";
+  start?: number;
+  end?: number;
+  reason: string;
+  old_text?: string;
+  new_text?: string;
+}
+
+const REFINE_LIMIT = 50_000;
+
+/** Segments that tile both texts: equal runs, and replacements (either side may be empty). */
+export function align(oldText: string, newText: string): Segment[] {
+  const raw: Segment[] = [];
+  let o = 0;
+  let n = 0;
+  const push = (ol: number, nl: number, eq: boolean) => {
+    if (ol === 0 && nl === 0) return;
+    raw.push({ o0: o, o1: o + ol, n0: n, n1: n + nl, eq });
+    o += ol;
+    n += nl;
+  };
+  const parts = diffLines(oldText, newText);
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    const next = parts[i + 1];
+    if (!part.added && !part.removed) {
+      push(part.value.length, part.value.length, true);
+    } else if (next && (next.added || next.removed) && next.added !== part.added) {
+      const removed = part.removed ? part.value : next.value;
+      const added = part.added ? part.value : next.value;
+      i++;
+      if (removed.length > REFINE_LIMIT || added.length > REFINE_LIMIT) {
+        push(removed.length, added.length, false);
+        continue;
+      }
+      for (const w of diffWordsWithSpace(removed, added)) {
+        if (w.added) push(0, w.value.length, false);
+        else if (w.removed) push(w.value.length, 0, false);
+        else push(w.value.length, w.value.length, true);
+      }
+    } else if (part.removed) push(part.value.length, 0, false);
+    else push(0, part.value.length, false);
+  }
+  if (o !== oldText.length || n !== newText.length) throw new Error("align: segments do not tile both texts");
+
+  const segs: Segment[] = [];
+  for (const s of raw) {
+    const last = segs[segs.length - 1];
+    if (last && last.eq === s.eq) {
+      last.o1 = s.o1;
+      last.n1 = s.n1;
+    } else segs.push({ ...s });
+  }
+  return segs;
+}
+
+/** New-text offset for old offset `p`; inside a replacement, its start (side "start") or end. */
+function mapPos(segs: Segment[], p: number, side: "start" | "end"): number {
+  for (const s of segs) {
+    const inside = side === "start" ? p >= s.o0 && p < s.o1 : p > s.o0 && p <= s.o1;
+    if (!inside) continue;
+    if (s.eq) return s.n0 + (p - s.o0);
+    return side === "start" ? s.n0 : s.n1;
+  }
+  // p sits on a boundary no segment claims (0, or the end of the text)
+  if (p <= 0) return 0;
+  const last = segs[segs.length - 1];
+  return last ? last.n1 : 0;
+}
+
+/**
+ * Where old [start, end) lies in the new text. `intact`: every character of [start-1, end+1)
+ * lies in equal segments and nothing was inserted strictly inside that window.
+ */
+export function mapSpan(segs: Segment[], start: number, end: number): { start: number; end: number; intact: boolean } {
+  const oldLen = segs.length > 0 ? segs[segs.length - 1].o1 : 0;
+  const ws = Math.max(0, start - 1);
+  const we = Math.min(oldLen, end + 1);
+  let intact = true;
+  for (const s of segs) {
+    if (s.eq) continue;
+    if (s.o0 === s.o1 ? ws < s.o0 && s.o0 < we : s.o0 < we && ws < s.o1) {
+      intact = false;
+      break;
+    }
+  }
+  const ns = mapPos(segs, start, "start");
+  const ne = end > start ? mapPos(segs, end, "end") : ns;
+  return { start: ns, end: Math.max(ns, ne), intact };
+}
+
+/** The new-text range [n0, n1) lies entirely in non-equal (inserted or replaced) segments. */
+export function insertedOnly(segs: Segment[], n0: number, n1: number): boolean {
+  for (const s of segs) {
+    if (s.eq && s.n0 < n1 && n0 < s.n1) return false;
+  }
+  return true;
+}
+
+/** Grow [start, end) to the enclosing sentence or line, at most `max` characters each way. */
+export function widenToSentence(text: string, start: number, end: number, max = 300): { start: number; end: number } {
+  let s = Math.max(0, start - max);
+  for (let i = start - 1; i >= Math.max(0, start - max); i--) {
+    if (text[i] === "\n") {
+      s = i + 1;
+      break;
+    }
+    if (/[.!?;]/.test(text[i]) && /\s/.test(text[i + 1] ?? "") && i + 1 < start) {
+      s = i + 2;
+      break;
+    }
+    if (i === 0) s = 0;
+  }
+  let e = Math.min(text.length, end + max);
+  for (let j = Math.max(end, s); j < Math.min(text.length, end + max); j++) {
+    if (text[j] === "\n") {
+      e = j;
+      break;
+    }
+    if (j >= end - 1 && /[.!?;]/.test(text[j]) && (j + 1 === text.length || /\s/.test(text[j + 1]))) {
+      e = j + 1;
+      break;
+    }
+  }
+  while (s < e && text[s] === " ") s++;
+  while (e > s && text[e - 1] === " ") e--;
+  return { start: s, end: Math.max(s, e) };
+}
+
+function commonPrefix(a: string, b: string): number {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i;
+}
+
+function commonSuffix(a: string, b: string): number {
+  let i = 0;
+  while (i < a.length && i < b.length && a[a.length - 1 - i] === b[b.length - 1 - i]) i++;
+  return i;
+}
+
+const isBlank = (s: string) => s.trim().length === 0;
+
+export function verifyQuote(
+  r: { start: number; end: number; quote: string },
+  oldText: string,
+  newText: string,
+  segs: Segment[] = align(oldText, newText),
+): VerifyResult {
+  const { start, end, quote } = r;
+  const m = mapSpan(segs, start, end);
+  // "$50,000" → "$50,000,000": the diff may place the insertion past the window, but the pinned
+  // span's edges then split a number or word in the new text.
+  const extended = cuts(newText, m.start) || cuts(newText, m.end);
+  if (m.intact && !extended) return { status: "current", reason: m.start === start ? "unchanged" : "shifted", start: m.start, end: m.end };
+
+  const ws = Math.max(0, start - 1);
+  const we = Math.min(oldText.length, end + 1);
+  const w = mapSpan(segs, ws, we);
+  const newWindow = newText.slice(w.start, w.end);
+  if (!extended && !isBlank(newWindow) && loose(newWindow) === loose(oldText.slice(ws, we))) {
+    return { status: "current", reason: "reformatted", start: m.start, end: m.end };
+  }
+
+  const cands = occurrences(newText, quote).filter(c => insertedOnly(segs, c, c + quote.length));
+  if (cands.length > 0) {
+    const old = contextAround(oldText, start, end);
+    let best = { c: cands[0], score: -1 };
+    for (const c of cands) {
+      const ctx = contextAround(newText, c, c + quote.length);
+      const score = commonSuffix(old.prefix, ctx.prefix) + commonPrefix(old.suffix, ctx.suffix);
+      if (score > best.score || (score === best.score && Math.abs(c - m.start) < Math.abs(best.c - m.start))) best = { c, score };
+    }
+    return { status: "moved", reason: "moved", start: best.c, end: best.c + quote.length };
+  }
+
+  if (isBlank(newText.slice(m.start, m.end))) {
+    let found: { start: number; end: number; score: number } | null = null;
+    for (const s of segs) {
+      if (s.eq || s.n1 - s.n0 < 2) continue;
+      const f = findQuote(newText.slice(s.n0, s.n1), quote, { checkNumbers: false });
+      if (f.found && (!found || f.score > found.score)) found = { start: s.n0 + f.start, end: s.n0 + f.end, score: f.score };
+    }
+    if (!found) return { status: "removed", reason: "deleted", old_text: quote };
+    const wide = widenToSentence(newText, found.start, found.end);
+    return { status: "changed", reason: "moved and edited", start: found.start, end: found.end, old_text: quote, new_text: newText.slice(wide.start, wide.end) };
+  }
+
+  const wide = widenToSentence(newText, m.start, m.end);
+  return { status: "changed", reason: "edited", start: m.start, end: m.end, old_text: quote, new_text: newText.slice(wide.start, wide.end) };
+}
+
+/**
+ * Hash of a section's text, without its own number, so a renumbered section with the same
+ * words keeps its hash: sha256(loose(sectionText minus its heading number)).
+ */
+export function sectionHash(text: string, section: Pick<Section, "start" | "end" | "number">): string {
+  let body = text.slice(section.start, section.end);
+  if (section.number) {
+    const nl = body.indexOf("\n");
+    const head = nl === -1 ? body : body.slice(0, nl);
+    const i = head.indexOf(section.number);
+    if (i !== -1) body = body.slice(0, i) + body.slice(i + section.number.length);
+  }
+  return sha256(loose(body));
+}
+
+export function verifySection(
+  r: { start: number; end: number; title: string; number?: string; hash: string },
+  oldText: string,
+  newText: string,
+): VerifyResult {
+  const sections = detectSections(newText);
+  const span = (s: Section) => ({ start: s.start, end: s.end });
+  const sameHash = (s: Section) => sectionHash(newText, s) === r.hash;
+  const changed = (s: Section): VerifyResult => {
+    const oldSec = oldText.slice(r.start, r.end);
+    const newSec = newText.slice(s.start, s.end);
+    const first = align(oldSec, newSec).find(x => !x.eq);
+    const at = first ? widenToSentence(newSec, first.n0, first.n1) : { start: 0, end: newSec.length };
+    return { status: "changed", reason: "section edited", ...span(s), new_text: newSec.slice(at.start, at.end) };
+  };
+
+  const byNumber = r.number ? sections.find(s => s.number?.toUpperCase() === r.number!.toUpperCase()) : undefined;
+  if (byNumber) {
+    if (sameHash(byNumber)) return { status: "current", reason: "unchanged", ...span(byNumber) };
+    const renumbered = sections.find(sameHash);
+    return renumbered ? { status: "moved", reason: "renumbered", ...span(renumbered) } : changed(byNumber);
+  }
+  const byTitle = findSection(sections, r.title);
+  if (byTitle) {
+    if (!sameHash(byTitle)) return changed(byTitle);
+    const renumbered = r.number !== undefined && byTitle.number !== r.number;
+    return { status: renumbered ? "moved" : "current", reason: renumbered ? "renumbered" : "unchanged", ...span(byTitle) };
+  }
+  const elsewhere = sections.find(sameHash);
+  return elsewhere ? { status: "moved", reason: "renumbered", ...span(elsewhere) } : { status: "removed", reason: "section not found" };
+}

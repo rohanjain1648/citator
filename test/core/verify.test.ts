@@ -1,0 +1,150 @@
+import { describe, expect, test } from "vitest";
+import { align, mapSpan, sectionHash, verifyQuote, verifySection, widenToSentence } from "../../src/core/verify.js";
+import { lineAt, lineStarts } from "../../src/core/normalize.js";
+import { detectSections } from "../../src/core/sections.js";
+import { AGREEMENT, QUOTE, QUOTE_START, S206, receipt } from "../helpers/agreement.js";
+
+const r = receipt();
+
+describe("align", () => {
+  test("segments tile both texts exactly", () => {
+    const edited = AGREEMENT.replace("annual agency fee", "yearly agency fee").replace("ARTICLE I ", "ARTICLE ONE ");
+    const segs = align(AGREEMENT, edited);
+    let o = 0;
+    let n = 0;
+    for (const s of segs) {
+      expect([s.o0, s.n0]).toEqual([o, n]);
+      if (s.eq) expect(AGREEMENT.slice(s.o0, s.o1)).toBe(edited.slice(s.n0, s.n1));
+      o = s.o1;
+      n = s.n1;
+    }
+    expect([o, n]).toEqual([AGREEMENT.length, edited.length]);
+  });
+
+  test("mapSpan reports a zero-width insertion inside the window as not intact", () => {
+    const edited = AGREEMENT.replace("annual agency fee", "annual agency late fee");
+    expect(mapSpan(align(AGREEMENT, edited), r.start, r.end).intact).toBe(false);
+  });
+});
+
+describe("verifyQuote", () => {
+  test("unchanged → current, same offsets", () => {
+    expect(verifyQuote(r, AGREEMENT, AGREEMENT)).toMatchObject({ status: "current", reason: "unchanged", start: r.start, end: r.end });
+  });
+
+  test("edit elsewhere → current; new.slice(start,end) === quote", () => {
+    const edited = AGREEMENT.replace("Miscellaneous paragraph 3 sets out", "Miscellaneous paragraph 3 now sets out");
+    const v = verifyQuote(r, AGREEMENT, edited);
+    expect(v.status).toBe("current");
+    expect(edited.slice(v.start, v.end)).toBe(QUOTE);
+  });
+
+  test("insertion above → current; line number shifted", () => {
+    const edited = "PREAMBLE\nThis Agreement is dated as of January 1, 2027.\n" + AGREEMENT;
+    const v = verifyQuote(r, AGREEMENT, edited);
+    expect(v).toMatchObject({ status: "current", reason: "shifted" });
+    expect(edited.slice(v.start, v.end)).toBe(QUOTE);
+    expect(lineAt(lineStarts(edited), v.start!)).toBe(lineAt(lineStarts(AGREEMENT), r.start) + 2);
+  });
+
+  test("value change inside quote → changed with old_text/new_text ($150,000)", () => {
+    const edited = AGREEMENT.replace("fee of $50,000, payable", "fee of $150,000, payable");
+    const v = verifyQuote(r, AGREEMENT, edited);
+    expect(v.status).toBe("changed");
+    expect(v.old_text).toBe(QUOTE);
+    expect(v.new_text).toContain("$150,000");
+  });
+
+  test("token-adjacent insertion $50,000→$50,000,000 → changed", () => {
+    const edited = AGREEMENT.replace("fee of $50,000, payable", "fee of $50,000,000, payable");
+    const v = verifyQuote(r, AGREEMENT, edited);
+    expect(v.status).toBe("changed");
+    expect(v.new_text).toContain("$50,000,000");
+  });
+
+  test("whitespace-only and case/punctuation-only edits inside quote → current 'reformatted'", () => {
+    for (const edited of [
+      AGREEMENT.replace("annual agency fee of", "annual agency\nfee of"),
+      AGREEMENT.replace("an annual agency fee of $50,000", "an Annual Agency Fee of $50,000"),
+      AGREEMENT.replace("an annual agency fee of $50,000", "an annual agency fee, of $50,000"),
+    ]) {
+      const v = verifyQuote(r, AGREEMENT, edited);
+      expect(v).toMatchObject({ status: "current", reason: "reformatted" });
+    }
+  });
+
+  test("typo fix inside quote → changed (conservative)", () => {
+    const old = AGREEMENT.replace("annual agency fee", "anual agency fee");
+    const rr = receipt("an anual agency fee of $50,000", old.indexOf("an anual agency fee of $50,000"));
+    expect(verifyQuote(rr, old, AGREEMENT).status).toBe("changed");
+  });
+
+  test("sentence deleted → removed", () => {
+    const edited = AGREEMENT.replace(
+      " The Borrower shall pay to the Agent an annual agency fee of $50,000, payable within ten (10) Business Days after the Closing Date.",
+      "",
+    );
+    expect(verifyQuote(r, AGREEMENT, edited)).toMatchObject({ status: "removed", reason: "deleted" });
+  });
+
+  test("paragraph moved → moved; new.slice(start,end) === quote", () => {
+    const edited = AGREEMENT.replace(S206 + "\n", "") + "\n" + S206;
+    const v = verifyQuote(r, AGREEMENT, edited);
+    expect(v.status).toBe("moved");
+    expect(edited.slice(v.start, v.end)).toBe(QUOTE);
+  });
+
+  test("look-alike: §2.06 $50,000 changed while §7.02 $50,000 untouched → changed, never moved", () => {
+    const short = "fee of $50,000";
+    const start = AGREEMENT.indexOf(short, AGREEMENT.indexOf("Section 2.06"));
+    const edited = AGREEMENT.replace("agency fee of $50,000", "agency fee of $75,000");
+    const v = verifyQuote(receipt(short, start), AGREEMENT, edited);
+    expect(v.status).toBe("changed");
+    expect(v.new_text).toContain("$75,000");
+  });
+
+  test("moved and edited inside quote → changed with new passage", () => {
+    const edited = AGREEMENT.replace(S206 + "\n", "") + "\n" + S206.replace("$50,000", "$60,000");
+    const v = verifyQuote(r, AGREEMENT, edited);
+    expect(v).toMatchObject({ status: "changed", reason: "moved and edited" });
+    expect(v.new_text).toContain("$60,000");
+  });
+});
+
+describe("verifySection", () => {
+  const sec = (text: string, number: string) => detectSections(text).find(s => s.number === number)!;
+  const ref = (text: string, number: string) => {
+    const s = sec(text, number);
+    return { start: s.start, end: s.end, title: s.title, number: s.number, hash: sectionHash(text, s) };
+  };
+
+  test("same text → current; body edit → changed with the edited sentence", () => {
+    expect(verifySection(ref(AGREEMENT, "2.06"), AGREEMENT, AGREEMENT).status).toBe("current");
+    const edited = AGREEMENT.replace("fee of $50,000, payable", "fee of $55,000, payable");
+    const v = verifySection(ref(AGREEMENT, "2.06"), AGREEMENT, edited);
+    expect(v.status).toBe("changed");
+    expect(v.new_text).toContain("$55,000");
+  });
+
+  test("section renumbered 2.06→2.07 with same body → section receipt moved; quote receipt inside → current", () => {
+    const edited = AGREEMENT.replace("Section 2.07 Upfront Fee.", "Section 2.08 Upfront Fee.").replace("Section 2.06 Agency Fee.", "Section 2.07 Agency Fee.");
+    const v = verifySection(ref(AGREEMENT, "2.06"), AGREEMENT, edited);
+    expect(v.status).toBe("moved");
+    expect(edited.slice(v.start, v.end)).toContain("Section 2.07 Agency Fee.");
+    expect(verifyQuote(r, AGREEMENT, edited).status).toBe("current");
+  });
+
+  test("section deleted → removed", () => {
+    const edited = AGREEMENT.replace(S206 + "\n", "");
+    expect(verifySection(ref(AGREEMENT, "2.06"), AGREEMENT, edited).status).toBe("removed");
+  });
+});
+
+test("widenToSentence stops at sentence ends and line breaks", () => {
+  const i = AGREEMENT.indexOf("$50,000");
+  const w = widenToSentence(AGREEMENT, i, i + 7);
+  expect(AGREEMENT.slice(w.start, w.end)).toBe(
+    "The Borrower shall pay to the Agent an annual agency fee of $50,000, payable within ten (10) Business Days after the Closing Date.",
+  );
+  expect(QUOTE_START).toBeGreaterThan(0);
+});
