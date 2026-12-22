@@ -115,7 +115,6 @@ main { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem 3rem; }
 .redline-box {
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-left: 4px solid var(--strike);
   padding: 1rem 1.25rem 1.25rem;
 }
 .redline-head { margin: 0 0 0.5rem; font-weight: 600; }
