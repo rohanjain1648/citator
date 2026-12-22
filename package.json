@@ -18,14 +18,19 @@
     "dist",
     "README.md",
     "LICENSE",
-    "NOTICE.md"
+    "NOTICE.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.bench.json",
     "bench:fetch": "tsx bench/harvey/fetch.ts",
-    "bench:redline": "tsx bench/redline/run.ts --seeds 5"
+    "bench:redline": "tsx bench/redline/run.ts --seeds 5",
+    "test:upstream": "node test/upstream/test_workflow.mjs",
+    "smoke": "node scripts/smoke-pack.mjs",
+    "results": "node scripts/results.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "keywords": [
     "mcp",

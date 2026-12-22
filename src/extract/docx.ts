@@ -2,7 +2,11 @@
 // one line with cells joined by " | ". Text comes from mammoth's HTML, whose headings (h1–h6,
 // from Word heading styles) become HeadingHints.
 
-import mammoth from "mammoth";
+// mammoth is loaded on first use: importing it costs ~0.8 s, which would delay MCP server startup.
+type Mammoth = typeof import("mammoth");
+let mammothLoad: Promise<Mammoth> | undefined;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const loadMammoth = (): Promise<Mammoth> => (mammothLoad ??= import("mammoth").then((m: any) => (m.default ?? m) as Mammoth));
 import { normalize } from "../core/normalize.js";
 import type { HeadingHint } from "../core/sections.js";
 import { decodeEntities } from "./html.js";
@@ -79,6 +83,7 @@ export function htmlToLines(html: string): { lines: string[]; headings: HeadingH
 }
 
 export async function extractDocx(buf: Uint8Array): Promise<{ lines: string[]; headings: HeadingHint[] }> {
+  const mammoth = await loadMammoth();
   const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(buf.buffer, buf.byteOffset, buf.byteLength) });
   return htmlToLines(value);
 }

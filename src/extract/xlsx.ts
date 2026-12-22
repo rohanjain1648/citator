@@ -1,7 +1,11 @@
 // xlsx → one line per non-empty row: "Sheet!row: A=… | B=…". Reads shared strings, inline strings
 // and raw cell values (number formats are not applied).
 
-import JSZip from "jszip";
+// jszip is loaded on first use (keeps MCP server startup fast).
+type JSZipCtor = typeof import("jszip");
+let jszipLoad: Promise<JSZipCtor> | undefined;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const loadJSZip = (): Promise<JSZipCtor> => (jszipLoad ??= import("jszip").then((m: any) => (m.default ?? m) as JSZipCtor));
 import { decodeEntities } from "./html.js";
 
 function attr(attrs: string, name: string): string | undefined {
@@ -22,6 +26,7 @@ function columnName(index: number): string {
 }
 
 export async function extractXlsx(buf: Uint8Array): Promise<string[]> {
+  const JSZip = await loadJSZip();
   const zip = await JSZip.loadAsync(buf);
   const workbook = await zip.file("xl/workbook.xml")?.async("string");
   if (!workbook) throw new Error("not an xlsx workbook (xl/workbook.xml missing)");
