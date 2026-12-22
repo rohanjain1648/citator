@@ -1,5 +1,7 @@
 // Derived from @iqidis/blackboard-mcp 0.2.4 (MIT, Copyright (c) 2026 Devansh). See NOTICE.md.
 
+import { flagOf } from "../board/flags.js";
+import { FLAG_COLORS, FLAG_ICONS, FLAG_MEANING, FLAGS } from "./flags.js";
 import type { Blackboard } from "../types.js";
 
 function esc(s: string): string {
@@ -14,7 +16,7 @@ export interface HtmlExportCounts {
 export function renderBlackboardExportHtml(bb: Blackboard): { html: string; counts: HtmlExportCounts } {
   const viewModel = {
     id: bb.id, task: bb.task, iteration: bb.iteration,
-    entries: bb.entries,
+    entries: bb.entries.map(e => (e.freshness ? { ...e, flag: flagOf(e.freshness.status) } : e)),
     signals: bb.signals,
     documents: bb.documents.map(({ text, ...d }) => d),
     created_at: bb.created_at, updated_at: bb.updated_at,
@@ -293,10 +295,14 @@ button:hover,button.on{border-color:var(--accent);background:rgba(72,215,255,.12
   a{color:#0066cc!important}
   .footer-note{margin-top:24px}
 }
+${FLAGS.map(f => `.flag-${f}{border-color:${FLAG_COLORS[f]}!important;color:${FLAG_COLORS[f]}!important}`).join("\n")}
+#citator-legend{position:fixed;right:12px;bottom:12px;z-index:50;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11px;color:var(--soft)}
+#citator-legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
 </style>
 </head>
 <body>
 <script id="bb-state" type="application/json">${stateJson}</script>
+${bb.entries.some(e => e.freshness) ? `<div id="citator-legend"><b>Citator flags</b>${FLAGS.map(f => `<div><span style="background:${FLAG_COLORS[f]}"></span>${FLAG_ICONS[f]} ${FLAG_MEANING[f]}</div>`).join("")}</div>` : ""}
 
 <!-- Guide overlay — hidden by default for poster-view first screenshot -->
 <div id="guide" class="guide-overlay">
@@ -518,6 +524,7 @@ button:hover,button.on{border-color:var(--accent);background:rgba(72,215,255,.12
 "use strict";
 var bb=JSON.parse(document.getElementById("bb-state").textContent);
 var entries=bb.entries||[],signals=bb.signals||[],docs=bb.documents||[];
+var flagColors=${JSON.stringify(FLAG_COLORS)};
 var colors={observation:"#6dd6ff",analysis:"#c792ea",calculation:"#ffd166",strategy:"#7ee787",gap:"#ff7b72"};
 var typeLabels={observation:"Observation",analysis:"Analysis",calculation:"Calculation",strategy:"Strategy",gap:"Gap"};
 var types=["observation","analysis","calculation","strategy","gap"];
@@ -865,6 +872,7 @@ function detail(){
   h+='<b style="color:'+(colors[e.type]||"#edf3ff")+'">'+(typeLabels[e.type]||e.type)+'</b>';
   if(e.label)h+='<span style="font-size:12px;font-weight:600;color:var(--text)">'+esc(e.label)+'</span>';
   if(e.status==="disputed")h+='<span class="chip" style="border-color:var(--bad);color:var(--bad)">Disputed</span>';
+  if(e.flag)h+='<span class="chip flag-'+e.flag+'" title="'+esc((e.freshness&&e.freshness.reason)||e.flag)+'">'+esc(e.flag)+'</span>';
   h+='</div>';
   // Confidence gauge bar
   h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">';
@@ -2104,6 +2112,7 @@ function drawNode(n,rel){
   ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,r),0,Math.PI*2);
   ctx.fillStyle=colors[n.e.type]||"#edf3ff";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=sel===n||hov===n?28:12*easeOut;ctx.fill();
   ctx.shadowBlur=0;
+  if(n.e.flag&&n.e.flag!=="green"){ctx.strokeStyle=flagColors[n.e.flag];ctx.lineWidth=3;ctx.stroke();}
 
   // Ring styles for different states
   if(collapseHighlight&&isCollapseAffected){

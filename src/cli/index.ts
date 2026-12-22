@@ -1,23 +1,12 @@
 #!/usr/bin/env node
-import { startStdio } from "../mcp/server.js";
-import { resolveRoot } from "../store.js";
-import { VERSION } from "../version.js";
+import { KEEP_RUNNING, run } from "./commands.js";
 
-const USAGE = `citator ${VERSION} — agent memory that knows when it's out of date
-
-Usage:
-  citator mcp        Run the MCP server on stdio (drop-in for @iqidis/blackboard-mcp)
-`;
-
-const [command] = process.argv.slice(2);
-
-if (command === "mcp") {
-  await startStdio({ root: resolveRoot() });
-} else if (command === undefined || command === "--help" || command === "-h") {
-  process.stdout.write(USAGE);
-} else if (command === "--version" || command === "-v") {
-  process.stdout.write(`${VERSION}\n`);
-} else {
-  process.stderr.write(`Unknown command: ${command}\n\n${USAGE}`);
-  process.exit(2);
-}
+const code = await run(process.argv.slice(2), {
+  out: (s) => process.stdout.write(s),
+  err: (s) => process.stderr.write(s),
+  cwd: process.cwd(),
+  env: process.env,
+  color: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR,
+});
+// `mcp` keeps running on stdio; everything else exits with its code.
+if (code !== KEEP_RUNNING) process.exit(code);

@@ -1,6 +1,8 @@
 // Derived from @iqidis/blackboard-mcp 0.2.4 (MIT, Copyright (c) 2026 Devansh). See NOTICE.md.
 
-import type { Blackboard, Entry } from "../types.js";
+import { flagOf } from "../board/flags.js";
+import type { Blackboard, Entry, Flag } from "../types.js";
+import { FLAG_COLORS, FLAG_ICONS, FLAG_MEANING, FLAGS } from "./flags.js";
 
 function mermaidEsc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -156,6 +158,23 @@ export function renderMermaidDiagram(
     for (const [cls, ids] of Object.entries(sigByStatus)) {
       lines.push(`  class ${ids.join(",")} ${cls}`);
     }
+  }
+
+  // Citator: outline every checked entry in its flag color, plus a legend.
+  const byFlag: Partial<Record<Flag, string[]>> = {};
+  for (const e of entries) {
+    if (!e.freshness) continue;
+    const f = flagOf(e.freshness.status);
+    (byFlag[f] ??= []).push(e.id.replace(/[^a-zA-Z0-9_]/g, ""));
+  }
+  if (Object.keys(byFlag).length) {
+    lines.push("");
+    for (const f of FLAGS) lines.push(`  classDef ${f} stroke:${FLAG_COLORS[f]},stroke-width:4px`);
+    for (const f of FLAGS) if (byFlag[f]?.length) lines.push(`  class ${byFlag[f]!.join(",")} ${f}`);
+    lines.push(`  subgraph citator_legend["Citator flags"]`);
+    for (const f of FLAGS) lines.push(`    flag_${f}(["${FLAG_ICONS[f]} ${mermaidEsc(FLAG_MEANING[f])}"])`);
+    lines.push("  end");
+    for (const f of FLAGS) lines.push(`  class flag_${f} ${f}`);
   }
 
   const nodeCount = entries.length + bb.documents.length + (includeSignals ? bb.signals.length : 0);
