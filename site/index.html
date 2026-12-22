@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citator Playground</title>
+<meta name="description" content="Apply a redline to a contract and see which of an AI agent's findings went stale, which moved, and why.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+  <p class="wordmark">Citator <span>Playground</span></p>
+  <h1>Redline a contract. See which findings went stale.</h1>
+  <p class="lede">Every finding an agent records is pinned to the words it cites. When the document changes, Citator re-reads only those words: no model calls. Every flag below was computed ahead of time by the real engine.</p>
+</header>
+
+<main>
+  <section class="desk" aria-label="Scenario">
+    <div class="scenario-picker" role="radiogroup" aria-label="Scenario" id="picker"></div>
+    <div class="scenario-body">
+      <p class="scenario-summary" id="summary"></p>
+      <div class="redline-box">
+        <p class="redline-head">The redline</p>
+        <ul class="edits" id="edits"></ul>
+        <button type="button" class="apply" id="apply" aria-pressed="false">Apply redline</button>
+      </div>
+    </div>
+    <div class="tally" id="tally" aria-live="polite"></div>
+  </section>
+
+  <section class="workspace">
+    <div class="ledger-pane">
+      <div class="filters" role="toolbar" aria-label="Show findings" id="filters"></div>
+      <p class="shown-note" id="shown-note"></p>
+      <ol class="ledger" id="ledger" aria-label="Findings"></ol>
+    </div>
+    <article class="sheet" id="sheet" aria-live="polite" tabindex="-1"></article>
+  </section>
+</main>
+
+<footer class="colophon">
+  <p>Citator is open source and built on Irys's open-source Blackboard MCP (MIT). It is an independent project, not affiliated with or endorsed by Irys. Contract text comes from public <a href="https://github.com/harveyai/harvey-labs">Harvey LAB</a> documents; the Northwind parties are fictional. Rebuild this page's data with <code>npx tsx site/build.ts</code>.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

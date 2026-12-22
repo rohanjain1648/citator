@@ -120,3 +120,6 @@ export async function runDemo(dir?: string): Promise<{ dir: string; text: string
   void readBoard;
   return { dir: root, text: `${out.join("\n")}\n` };
 }
+
+/** The demo's agreement, redline, amendment and findings, for the playground build (site/build.ts). */
+export const DEMO_FIXTURE = { V1, V2, AMENDMENT, FINDINGS } as const;
