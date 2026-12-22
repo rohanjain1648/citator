@@ -1,6 +1,7 @@
 import { CitatorError } from "../errors.js";
 import type { Watch } from "../types.js";
 import { sha256 } from "./hash.js";
+import { matchHeading } from "./sections.js";
 
 export interface SectionRef {
   /** e.g. "2.06" or "2.06(b)". */
@@ -40,10 +41,20 @@ function sentenceAround(text: string, start: number, end: number): string {
   return text.slice(s, e).trim();
 }
 
+/** The match starts a line that is a section heading ("Section 9.02. Amendments and Waivers."):
+ * a heading names its own section, it does not refer to it. */
+function isOwnHeading(text: string, at: number): boolean {
+  const ls = text.lastIndexOf("\n", at - 1) + 1;
+  if (text.slice(ls, at).trim() !== "") return false;
+  const le = text.indexOf("\n", at);
+  return matchHeading(text.slice(ls, le === -1 ? text.length : le).trim()) !== null;
+}
+
 /** References to sections in a text ("Section 2.06", "§ 9.01", "Sections 2.06 and 2.07", "Sec. 7.01(b)"). */
 export function sectionRefs(text: string): SectionRef[] {
   const out: SectionRef[] = [];
   for (const m of text.matchAll(REF)) {
+    if (isOwnHeading(text, m.index!)) continue;
     const first = m[1];
     const firstStart = m.index! + m[0].indexOf(first, m[0].length - first.length - m[2].length);
     const items: { number: string; start: number }[] = [{ number: first, start: firstStart }];

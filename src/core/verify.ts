@@ -4,7 +4,7 @@
 // already in the document never absorbs a receipt whose own passage changed.
 
 import { diffLines, diffWordsWithSpace } from "diff";
-import { contextAround, cuts, findQuote, occurrences } from "./anchor.js";
+import { contextAround, cuts, findQuote, looseOccurrences, occurrences } from "./anchor.js";
 import { sha256 } from "./hash.js";
 import { loose } from "./normalize.js";
 import { detectSections, findSection, type Section } from "./sections.js";
@@ -187,11 +187,15 @@ export function verifyQuote(
   // so a moved copy is not "inserted only" and a re-wrapped one has a garbled window. A quote that
   // matches exactly once in each version (verbatim, or ignoring case, punctuation and line
   // breaks, with the same numbers) is still the same text: in place → current, else moved.
+  // A loose match must also be the only loose look-alike in both versions: an upper-case contents
+  // line or a re-wrapped copy of an address was already in the document, so it can never absorb a
+  // receipt whose own passage changed.
   if (cands.length === 0) {
     const was = findQuote(oldText, quote, { checkNumbers: true });
     const now = findQuote(newText, quote, { checkNumbers: true });
     const sure = (h: typeof now) => h.found && (h.method === "exact" || h.method === "loose") && h.occurrences === 1;
-    if (sure(was) && sure(now) && now.found) {
+    const looseOk = !now.found || now.method !== "loose" || (looseOccurrences(oldText, quote) === 1 && looseOccurrences(newText, quote) === 1);
+    if (sure(was) && sure(now) && now.found && looseOk) {
       const inPlace = now.start < m.end + 1 && now.end > m.start - 1;
       if (inPlace) return { status: "current", reason: now.method === "exact" ? "shifted" : "reformatted", start: now.start, end: now.end };
       if (now.method === "exact") cands = [now.start];

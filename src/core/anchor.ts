@@ -121,6 +121,12 @@ function prepare(text: string): Prepared {
   return prepared;
 }
 
+/** How many times the quote occurs ignoring case, punctuation, quotes/dashes and line breaks. */
+export function looseOccurrences(text: string, quote: string): number {
+  const q = looseIndex(cleanQuote(quote)).loose;
+  return q ? occurrences(prepare(text).loose, q).length : 0;
+}
+
 /** Document span covering loose characters [ls, le). */
 function toDoc(p: Prepared, ls: number, le: number): Span {
   const last = p.map[le - 1];

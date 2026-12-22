@@ -21,6 +21,15 @@ describe("sectionRefs", () => {
   test("Sections lists yield every number", () => {
     expect(sectionRefs("Sections 2.06 and 2.07 are hereby deleted.").map((r) => r.number)).toEqual(["2.06", "2.07"]);
   });
+  test("a section's own heading is not a reference to it, even when its title says 'Waiver' (RedlineBench)", () => {
+    expect(sectionRefs("Section 10.22 - WAIVER OF JURY TRIAL\nEach party waives trial by jury.")).toHaveLength(0);
+    expect(sectionRefs("prior text\nSection 9.02. Amendments and Waivers.\nNo amendment shall be effective.")).toHaveLength(0);
+    expect(sectionRefs("§ 4.01 Modifications\n")).toHaveLength(0);
+  });
+  test("an amending sentence that starts a line is still a reference", () => {
+    expect(sectionRefs("FIRST AMENDMENT\nSection 2.06 of the Agreement is hereby amended and restated.")[0]).toMatchObject({ number: "2.06", amending: true });
+    expect(sectionRefs("Section 7.02 is hereby deleted in its entirety.")[0]).toMatchObject({ number: "7.02", amending: true });
+  });
   test("offsets point at the number", () => {
     const t = "as defined in Section 2.06";
     const r = sectionRefs(t)[0];

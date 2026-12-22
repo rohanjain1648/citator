@@ -132,6 +132,40 @@ describe("verifyQuote", () => {
     expect(edited.slice(v.start, v.end).replace(/\s+/g, " ")).toBe(quote);
   });
 
+  test("deleted heading with an upper-case table-of-contents look-alike → not moved to the TOC line (RedlineBench dense seed 2)", () => {
+    const toc = "SECTION 8.02 REMEDIES UPON EVENT OF DEFAULT";
+    const q = "Section 8.02 - Remedies Upon Event of Default";
+    const v1 = `TABLE OF CONTENTS\n${toc}\n\n${AGREEMENT}\n${q}\nUpon an Event of Default the Agent may accelerate the Loans.\n`;
+    const v2 = v1.replace(`${q}\n`, "");
+    const start = v1.indexOf(q);
+    const v = verifyQuote({ start, end: start + q.length, quote: q }, v1, v2);
+    expect(v.status).not.toBe("moved");
+    expect(v.status).not.toBe("current");
+  });
+
+  test("contents row that is exactly unique, with a loose look-alike body heading, keeps its exact fallback (RedlineBench dense seed 1)", () => {
+    const rows = Array.from({ length: 8 }, (_, i) => `Section 11.0${i + 1} | Covenant number ${i + 1}`);
+    const q = "Section 11.05 | Preservation of Existence";
+    rows[4] = q;
+    const v1 = `${rows.join("\n")}\n\n${AGREEMENT}\nSection 11.05 - Preservation of Existence\nThe Borrower shall preserve its existence.\n`;
+    // a near-duplicate row inserted right before the quoted row makes the aligner mis-pair rows
+    const v2 = v1.replace(`${rows[3]}\n`, `${rows[3]}\nSection 11.04A | Covenant number 4A Any such amount shall be payable\n`);
+    const start = v1.indexOf(q);
+    const v = verifyQuote({ start, end: start + q.length, quote: q }, v1, v2);
+    expect(v.status === "current" || v.status === "moved").toBe(true);
+    expect(v.start).toBe(v2.indexOf(q));
+  });
+
+  test("value edited in an address that also appears re-wrapped elsewhere → changed, not moved to the other copy", () => {
+    const q = "International, Inc. 225 Lakeview Industrial Boulevard, Unit 12 Mississauga, Ontario";
+    const other = "Acme International, Inc.\n225 Lakeview Industrial Boulevard, Unit 12\nMississauga, Ontario";
+    const v1 = `${AGREEMENT}\nNotices to Supplier: Acme ${q} L4W 5K6.\nCopies to: ${other}\n`;
+    const v2 = v1.replace(`Acme ${q}`, `Acme ${q.replace("225", "675")}`);
+    const start = v1.indexOf(q);
+    const v = verifyQuote({ start, end: start + q.length, quote: q }, v1, v2);
+    expect(v.status).toBe("changed");
+  });
+
   test("moved and edited inside quote → changed with new passage", () => {
     const edited = AGREEMENT.replace(S206 + "\n", "") + "\n" + S206.replace("$50,000", "$60,000");
     const v = verifyQuote(r, AGREEMENT, edited);
