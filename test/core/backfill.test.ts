@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { buildIdf, candidateWindows, DEFAULT_DELTA, DEFAULT_TAU, pickWindow, scoreWindow } from "../../src/core/backfill.js";
+import { bestWindow, buildIdf, candidateWindows, DEFAULT_DELTA, DEFAULT_TAU, pickWindow, scoreWindow } from "../../src/core/backfill.js";
 import { AGREEMENT, S206 } from "../helpers/agreement.js";
+
+/** CPU milliseconds used by this process (user + system): unlike wall time, not inflated by other test workers. */
+const cpuMs = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 
 const idfOf = (text: string) => buildIdf(candidateWindows(text).map((w) => text.slice(w.start, w.end)));
 
@@ -48,5 +51,35 @@ describe("backfill scoring", () => {
 
   test("an unrelated claim scores below τ", () => {
     expect(pickWindow(AGREEMENT, "The software license renews automatically every March.", idfOf(AGREEMENT))).toBeNull();
+  });
+});
+
+describe("backfill speed", () => {
+  // A ~300 KB agreement: the Irys replay backfills ~2,000 claims against one such document.
+  const big = Array.from({ length: 84 }, (_, i) => AGREEMENT.replace(/Section (\d+)\.(\d+)/g, (_m, a, b) => `Section ${Number(a) + 10 * i}.${b}`)).join("\n");
+  const idf = idfOf(big);
+  const claims = Array.from({ length: 200 }, (_, i) => `The Borrower shall pay fee number ${i} of $${(i + 1) * 1000} to the Agent within ${i % 30} Business Days under Section ${2 + (i % 50)}.06.`);
+
+  test("bestWindow equals scoring every candidate window with scoreWindow (whole text and within a section)", () => {
+    const naive = (text: string, claim: string, within?: { start: number; end: number }) => {
+      const scored = candidateWindows(text, within).map((w) => ({ ...w, score: scoreWindow(text.slice(w.start, w.end), claim, idf) }));
+      scored.sort((a, b) => b.score - a.score || a.start - b.start || a.end - b.end);
+      const top = scored[0];
+      const rival = scored.find((w) => w.end <= top.start || w.start >= top.end);
+      return { ...top, margin: rival ? top.score - rival.score : top.score };
+    };
+    const at = big.indexOf("Section 52.06");
+    const within = { start: at, end: at + 3000 };
+    for (const claim of claims.slice(0, 12)) {
+      expect(bestWindow(big, claim, idf)).toEqual(naive(big, claim));
+      expect(bestWindow(big, claim, idf, within)).toEqual(naive(big, claim, within));
+    }
+  });
+
+  test("200 claims against a ~300 KB document in under 3 s", () => {
+    expect(big.length).toBeGreaterThan(250_000);
+    const t0 = cpuMs();
+    for (const claim of claims) bestWindow(big, claim, idf);
+    expect(cpuMs() - t0).toBeLessThan(3000);
   });
 });

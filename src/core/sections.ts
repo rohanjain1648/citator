@@ -49,6 +49,11 @@ function titlePart(rest: string): string {
   return (cut === -1 ? rest : rest.slice(0, cut)).trim().slice(0, 100);
 }
 
+/** "- Defined Terms", "| Defined Terms", "– Fees" → the title after the separator. */
+function unseparated(rest: string): string {
+  return rest.replace(/^[-\u2013\u2014|:]\s+/, "");
+}
+
 function dots(n: string): number {
   return (n.match(/\./g) || []).length;
 }
@@ -64,6 +69,7 @@ export function matchHeading(line: string): HeadingMatch | null {
 
   m = /^(ARTICLE|Article)\s+([IVXLCDM]+|\d+)\b\.?\s*(.*)$/.exec(line);
   if (m) {
+    m[3] = unseparated(m[3]);
     const rest = titlePart(m[3]);
     if (m[3].trim() && !isTitleLike(rest)) return null;
     return { title: `${m[1]} ${m[2]}${rest ? ` ${rest}` : ""}`, number: m[2], level: 1, kind: "article" };
@@ -71,6 +77,7 @@ export function matchHeading(line: string): HeadingMatch | null {
 
   m = /^(SECTION|Section|Sec\.|§+)\s*(\d+(?:\.\d+)*)\.?(?=\s|$)\s*(.*)$/.exec(line);
   if (m && (m[1].startsWith("§") || /\s/.test(line.charAt(m[1].length)))) {
+    m[3] = unseparated(m[3]);
     const rest = titlePart(m[3]);
     if (m[3].trim() && !isTitleLike(rest)) return null;
     const head = m[1].startsWith("§") ? `§ ${m[2]}` : `${m[1]} ${m[2]}`;
@@ -164,7 +171,11 @@ export function findSection(sections: Section[], ref: string): Section | undefin
   const { number, kind, rest } = parseSectionRef(ref);
   if (number) {
     const same = sections.filter(s => s.number !== undefined && s.number.toUpperCase() === number.toUpperCase());
-    if (same.length > 0) return (kind && same.find(s => s.kind === kind)) || same[0];
+    if (same.length > 0) {
+      // A contents line repeats the number: prefer the body section, the one that spans the most text.
+      const pool = (kind && same.filter(s => s.kind === kind).length ? same.filter(s => s.kind === kind) : same);
+      return pool.reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a));
+    }
     return byTitle(sections, rest);
   }
   return byTitle(sections, ref);

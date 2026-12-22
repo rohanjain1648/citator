@@ -89,3 +89,40 @@ describe("findSection and sectionAt", () => {
     expect(sectionAt(sections, AGREEMENT.indexOf("CREDIT AGREEMENT"))).toBeUndefined();
   });
 });
+
+describe("dash and table-of-contents heading styles (Harvey credit agreement)", () => {
+  const DOC = [
+    "TABLE OF CONTENTS",
+    "ARTICLE I | DEFINITIONS AND ACCOUNTING TERMS",
+    "Section 1.01 | Defined Terms",
+    "Section 9.08 | Administrative Agent May File Proofs of Claim",
+    "ARTICLE I - DEFINITIONS AND ACCOUNTING TERMS",
+    "Section 1.01 - Defined Terms",
+    "As used in this Agreement, the following terms shall have the meanings set forth below.",
+    "ARTICLE IX - THE ADMINISTRATIVE AGENT",
+    "Section 9.08 \u2013 Administrative Agent May File Proofs of Claim",
+    "In case of the pendency of any proceeding under any Debtor Relief Law, the Administrative Agent shall be entitled to file proofs of claim.",
+    "Section 9.09 \u2014 Collateral Matters",
+    "The Lenders irrevocably authorize the Administrative Agent to release Liens.",
+  ].join("\n");
+  const secs = detectSections(DOC);
+
+  test("'Section 1.01 - Defined Terms' (dash, en dash, em dash, bar) is a heading", () => {
+    const nums = secs.map((s) => s.number);
+    expect(nums.filter((n) => n === "1.01")).toHaveLength(2);
+    expect(nums).toContain("9.08");
+    expect(nums).toContain("9.09");
+    const body = secs.find((s) => s.number === "9.08" && s.start > DOC.indexOf("ARTICLE IX"))!;
+    expect(body.title).toBe("Section 9.08 Administrative Agent May File Proofs of Claim");
+  });
+
+  test("findSection prefers the body section over its one-line contents entry", () => {
+    const s = findSection(secs, "Section 9.08            Administrative Agent May File Proofs of Claim")!;
+    expect(DOC.slice(s.start, s.end)).toContain("file proofs of claim");
+    expect(findSection(secs, "Article I")!.start).toBe(DOC.indexOf("ARTICLE I - "));
+  });
+
+  test("a dash line that is a sentence is still not a heading", () => {
+    expect(detectSections("Section 2.06 - the Borrower shall pay the fee on the Closing Date and thereafter as agreed.").map((s) => s.number)).toEqual([]);
+  });
+});

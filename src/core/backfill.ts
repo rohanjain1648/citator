@@ -1,11 +1,11 @@
 // Deterministic backfill (spec §6.7): find the sentence a legacy claim most likely rests on.
 // No LLM: IDF-weighted token overlap plus number and defined-term bonuses, minus a length penalty.
 
-import { extractNumbers, sameNumber } from "./numbers.js";
+import { extractNumbers, sameNumber, type CanonNumber } from "./numbers.js";
 import { ABBREV } from "./watches.js";
 
-export const DEFAULT_TAU = 0.55;
-export const DEFAULT_DELTA = 0.08;
+export const DEFAULT_TAU = 0.75;
+export const DEFAULT_DELTA = 0.1;
 export const NUMBER_BONUS = 0.15;
 export const TERM_BONUS = 0.1;
 /** Caps the defined-term bonus so a run of capitalized boilerplate can't outvote the content words. */
@@ -149,12 +149,78 @@ export function pickWindow(
   return best;
 }
 
-/** The top window and its margin, without thresholds (used for diagnostics). */
+/** A candidate window with what scoring needs from it, computed once per text and range. */
+interface PreparedWindow extends Window {
+  set: Set<string>;
+  count: number;
+  numbers: CanonNumber[];
+}
+
+// Backfill scores thousands of claims against the same few documents (and the same sections):
+// keep each text's prepared windows, per range, for the most recent texts.
+const PREPARED = new Map<string, Map<string, PreparedWindow[]>>();
+
+function preparedWindows(text: string, within?: Window): PreparedWindow[] {
+  let byRange = PREPARED.get(text);
+  if (byRange) {
+    PREPARED.delete(text);
+    PREPARED.set(text, byRange);
+  } else {
+    byRange = new Map();
+    PREPARED.set(text, byRange);
+    if (PREPARED.size > 4) PREPARED.delete(PREPARED.keys().next().value!);
+  }
+  const key = within ? `${within.start}:${within.end}` : "all";
+  let ws = byRange.get(key);
+  if (!ws) {
+    ws = candidateWindows(text, within).map((w) => {
+      const slice = text.slice(w.start, w.end);
+      const toks = tokens(slice);
+      return { ...w, set: new Set(toks), count: toks.length, numbers: extractNumbers(slice, { ignoreRefs: true }) };
+    });
+    if (byRange.size > 256) byRange.delete(byRange.keys().next().value!);
+    byRange.set(key, ws);
+  }
+  return ws;
+}
+
+/** Score order: higher score first, then earlier start, then earlier end. */
+const before = (a: { score: number; start: number; end: number }, b: { score: number; start: number; end: number }) =>
+  a.score > b.score || (a.score === b.score && (a.start < b.start || (a.start === b.start && a.end < b.end)));
+
+/**
+ * The top window and its margin, without thresholds (used for diagnostics). Same result as
+ * scoring every candidate window with scoreWindow, from prepared windows.
+ */
 export function bestWindow(text: string, claim: string, idf: Idf, within?: Window): Pick | null {
-  const scored = candidateWindows(text, within).map((w) => ({ ...w, score: scoreWindow(text.slice(w.start, w.end), claim, idf) }));
-  if (!scored.length) return null;
-  scored.sort((a, b) => b.score - a.score || a.start - b.start || a.end - b.end);
-  const top = scored[0];
-  const rival = scored.find((w) => w.end <= top.start || w.start >= top.end);
+  const ws = preparedWindows(text, within);
+  if (!ws.length) return null;
+  const c = new Set(tokens(claim));
+  const claimTokens = [...c];
+  const weights = claimTokens.map((t) => idf.weights.get(t) ?? idf.unseen);
+  let total = 0;
+  for (const v of weights) total += v;
+  const claimNumbers = extractNumbers(claim, { ignoreRefs: true });
+  const terms = definedTerms(claim).map((t) => ({ t, re: new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "u") }));
+
+  const scored = ws.map((w) => {
+    if (c.size === 0) return { start: w.start, end: w.end, score: 0 };
+    let hit = 0;
+    for (let i = 0; i < claimTokens.length; i++) if (w.set.has(claimTokens[i])) hit += weights[i];
+    let score = hit / total;
+    for (const n of claimNumbers) if (w.numbers.some((m) => sameNumber(n, m))) score += NUMBER_BONUS;
+    let bonus = 0;
+    if (terms.length) {
+      const slice = text.slice(w.start, w.end);
+      for (const { t, re } of terms) if (slice.includes(t) && re.test(slice)) bonus += TERM_BONUS;
+    }
+    score += Math.min(bonus, TERM_BONUS_CAP);
+    score -= LENGTH_PENALTY * Math.max(0, Math.log(w.count / Math.max(c.size, 1)));
+    return { start: w.start, end: w.end, score };
+  });
+  let top = scored[0];
+  for (const w of scored) if (before(w, top)) top = w;
+  let rival: typeof top | undefined;
+  for (const w of scored) if ((w.end <= top.start || w.start >= top.end) && (!rival || before(w, rival))) rival = w;
   return { ...top, margin: rival ? top.score - rival.score : top.score };
 }

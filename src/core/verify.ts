@@ -225,6 +225,11 @@ export function verifyQuote(
     return { status: "changed", reason: "moved and edited", start: found.start, end: found.end, old_text: quote, new_text: newText.slice(wide.start, wide.end) };
   }
 
+  // Only the section numbers inside its references changed, because the document was renumbered
+  // around it ("Section 2.07" → "Section 2.08"): the same words under a new number.
+  if (!extended && !isBlank(quote) && renumberedOnly(quote, newText.slice(m.start, m.end), oldText, newText)) {
+    return { status: "moved", reason: "renumbered", start: m.start, end: m.end };
+  }
   const wide = widenToSentence(newText, m.start, m.end);
   return { status: "changed", reason: "edited", start: m.start, end: m.end, old_text: quote, new_text: newText.slice(wide.start, wide.end) };
 }
@@ -244,34 +249,147 @@ export function sectionHash(text: string, section: Pick<Section, "start" | "end"
   return sha256(loose(body));
 }
 
+// Re-checking thousands of section receipts against one document: detect its sections and hash
+// each one once per text.
+const SECTION_INDEX = new Map<string, { sections: Section[]; hashes: Map<Section, string> }>();
+
+function sectionIndex(text: string): { sections: Section[]; hashOf: (s: Section) => string } {
+  let idx = SECTION_INDEX.get(text);
+  if (idx) {
+    SECTION_INDEX.delete(text);
+    SECTION_INDEX.set(text, idx);
+  } else {
+    idx = { sections: detectSections(text), hashes: new Map() };
+    SECTION_INDEX.set(text, idx);
+    if (SECTION_INDEX.size > 4) SECTION_INDEX.delete(SECTION_INDEX.keys().next().value!);
+  }
+  const { sections, hashes } = idx;
+  return {
+    sections,
+    hashOf: (s) => {
+      let h = hashes.get(s);
+      if (h === undefined) { h = sectionHash(text, s); hashes.set(s, h); }
+      return h;
+    },
+  };
+}
+
+/**
+ * Section references such as "Section 2.06", "Sections 2.08(a) and 2.09" or "§ 4.01", whose numbers a
+ * renumbering changes throughout a document. Only numbers inside a reference count: "0.375%",
+ * "4.25%" or "5.25:1.00" are terms, and a change to them is a change.
+ */
+const SECTION_REF = /(?:\bSections?|§§?)\s*\d+\.\d+(?:\([a-z0-9]+\))*(?:\s*(?:,|and|or|through|to)\s*\d+\.\d+(?:\([a-z0-9]+\))*)*/gi;
+/** loose(s) with the numbers inside its section references replaced by "#". */
+export const unnumbered = (s: string) => loose(s.replace(SECTION_REF, (ref) => ref.replace(/\d+\.\d+/g, "#")));
+/** The section numbers inside s's section references, in order. */
+const refNumbers = (s: string) => [...s.matchAll(SECTION_REF)].flatMap(m => m[0].match(/\d+\.\d+/g) ?? []);
+/** The title words of the section numbered n ("Section 2.07 - Upfront Fee" → "upfront fee"); "" if it has none. */
+const titleOf = (sections: Section[], n: string) => {
+  const s = sections.find(x => x.number === n && x.title);
+  return s ? loose(s.title.replace(n, "").replace(/^\s*(?:sections?|§+|article)\b/i, "")) : "";
+};
+
+/**
+ * a (old text) and b (new text) differ only in the numbers of their section references, and each
+ * changed number follows its section through a renumbering: the section that had the old number
+ * now has the new one (same title), and another section took the old number. A reference pointed
+ * at a different section, or a lone heading renumbered, is an edit.
+ */
+function renumberedOnly(a: string, b: string, oldText: string, newText: string): boolean {
+  if (a === b || unnumbered(a) !== unnumbered(b)) return false;
+  const na = refNumbers(a);
+  const nb = refNumbers(b);
+  if (na.length !== nb.length) return false;
+  const olds = sectionIndex(oldText).sections;
+  const news = sectionIndex(newText).sections;
+  return na.every((o, i) => {
+    if (o === nb[i]) return true;
+    const title = titleOf(olds, o);
+    return title !== "" && title === titleOf(news, nb[i]) && news.some(s => s.number === o);
+  });
+}
+
+/** The [start, end) spans of the section references in s. */
+const refSpans = (s: string) => [...s.matchAll(SECTION_REF)].map(m => [m.index, m.index + m[0].length] as const);
+const within = (spans: ReturnType<typeof refSpans>, a: number, b: number) => spans.some(([s, e]) => s <= a && b <= e);
+/** [a, b) grown to the surrounding word: a diff inside "2.06" compares "2.06" with "2.07". */
+const wordAround = (s: string, a: number, b: number) => {
+  while (a > 0 && /[\w.]/.test(s[a - 1])) a--;
+  while (b < s.length && /[\w.]/.test(s[b])) b++;
+  return { a, b };
+};
+
 export function verifySection(
   r: { start: number; end: number; title: string; number?: string; hash: string },
   oldText: string,
   newText: string,
+  segs?: Segment[],
 ): VerifyResult {
-  const sections = detectSections(newText);
+  const { sections, hashOf } = sectionIndex(newText);
   const span = (s: Section) => ({ start: s.start, end: s.end });
-  const sameHash = (s: Section) => sectionHash(newText, s) === r.hash;
+  const sameHash = (s: Section) => hashOf(s) === r.hash;
+  const current = (s: Section): VerifyResult => ({ status: "current", reason: s.start === r.start ? "unchanged" : "shifted", ...span(s) });
   const changed = (s: Section): VerifyResult => {
     const oldSec = oldText.slice(r.start, r.end);
     const newSec = newText.slice(s.start, s.end);
-    const first = align(oldSec, newSec).find(x => !x.eq);
+    // The first substantive difference: skip ones that only renumber a cross-reference.
+    const diffs = align(oldSec, newSec).filter(x => !x.eq);
+    const oldRefs = refSpans(oldSec);
+    const newRefs = refSpans(newSec);
+    const renumber = (x: Segment) => {
+      const o = wordAround(oldSec, x.o0, x.o1);
+      const n = wordAround(newSec, x.n0, x.n1);
+      return within(oldRefs, o.a, o.b) && within(newRefs, n.a, n.b);
+    };
+    const first = diffs.find(x => !renumber(x)) ?? diffs[0];
     const at = first ? widenToSentence(newSec, first.n0, first.n1) : { start: 0, end: newSec.length };
     return { status: "changed", reason: "section edited", ...span(s), new_text: newSec.slice(at.start, at.end) };
   };
 
-  const byNumber = r.number ? sections.find(s => s.number?.toUpperCase() === r.number!.toUpperCase()) : undefined;
-  if (byNumber) {
-    if (sameHash(byNumber)) return { status: "current", reason: "unchanged", ...span(byNumber) };
-    const renumbered = sections.find(sameHash);
-    return renumbered ? { status: "moved", reason: "renumbered", ...span(renumbered) } : changed(byNumber);
+  // A contents line can repeat the number: any section with the number and the same body is it.
+  const byNumber = r.number ? sections.filter(s => s.number?.toUpperCase() === r.number!.toUpperCase()) : [];
+  const same = byNumber.find(sameHash);
+  if (same) return current(same);
+  const elsewhere = sections.find(sameHash);
+  if (elsewhere) return { status: "moved", reason: "renumbered", ...span(elsewhere) };
+
+  // Its successor through the diff: a section inserted above can take its number, and a
+  // renumbering changes its own heading and cross-references without changing what it says.
+  const succ = successor(sections, segs ?? align(oldText, newText), r.start, r.end);
+  if (succ) {
+    const was = oldText.slice(r.start, r.end);
+    const now = newText.slice(succ.start, succ.end);
+    if (was === now || renumberedOnly(was, now, oldText, newText)) {
+      const renumbered = r.number !== undefined && succ.number !== undefined && succ.number.toUpperCase() !== r.number.toUpperCase();
+      return renumbered ? { status: "moved", reason: "renumbered", ...span(succ) } : { status: "current", reason: "cross-references renumbered", ...span(succ) };
+    }
+    return changed(succ);
   }
+  if (byNumber.length) return changed(byNumber.reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a)));
   const byTitle = findSection(sections, r.title);
   if (byTitle) {
     if (!sameHash(byTitle)) return changed(byTitle);
     const renumbered = r.number !== undefined && byTitle.number !== r.number;
-    return { status: renumbered ? "moved" : "current", reason: renumbered ? "renumbered" : "unchanged", ...span(byTitle) };
+    return renumbered ? { status: "moved", reason: "renumbered", ...span(byTitle) } : current(byTitle);
   }
-  const elsewhere = sections.find(sameHash);
-  return elsewhere ? { status: "moved", reason: "renumbered", ...span(elsewhere) } : { status: "removed", reason: "section not found" };
+  return { status: "removed", reason: "section not found" };
 }
+
+/** The new section most like the old span once mapped through the diff (Jaccard overlap ≥ 0.3): a
+ * containing article or a neighbor that only touches it is not its successor. */
+function successor(sections: Section[], segs: Segment[], start: number, end: number): Section | undefined {
+  const m = mapSpan(segs, start, end);
+  const len = m.end - m.start;
+  if (len <= 0) return undefined;
+  let best: Section | undefined;
+  let bestScore = 0;
+  for (const s of sections) {
+    const overlap = Math.min(s.end, m.end) - Math.max(s.start, m.start);
+    if (overlap <= 0) continue;
+    const score = overlap / (s.end - s.start + len - overlap);
+    if (score > bestScore) { best = s; bestScore = score; }
+  }
+  return bestScore >= 0.3 ? best : undefined;
+}
+

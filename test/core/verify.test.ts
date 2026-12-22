@@ -197,6 +197,84 @@ describe("verifySection", () => {
     expect(verifyQuote(r, AGREEMENT, edited).status).toBe("current");
   });
 
+  test("a contents line repeating the number, and text inserted above → still current, not moved (Irys replay)", () => {
+    const v1 = `CONTENTS\nSection 2.06 | Agency Fee\nSection 2.07 | Upfront Fee\n\n${AGREEMENT}`;
+    const body = detectSections(v1).filter(s => s.number === "2.06").sort((a, b) => (b.end - b.start) - (a.end - a.start))[0];
+    const r206 = { start: body.start, end: body.end, title: body.title, number: body.number, hash: sectionHash(v1, body) };
+    const v2 = v1.replace("CONTENTS\n", "CONTENTS\nA new recital is inserted above every section.\n");
+    const v = verifySection(r206, v1, v2);
+    expect(v.status).toBe("current");
+    expect(v2.slice(v.start, v.end)).toContain("an annual agency fee of $50,000");
+  });
+
+  describe("sections renumbered by an inserted section (Irys replay)", () => {
+    const V1 = [
+      "ARTICLE II THE CREDITS",
+      "Section 2.06 Agency Fee. The Borrower shall pay to the Agent an annual agency fee of $50,000.",
+      "Section 2.07 Upfront Fee. The Borrower shall pay an upfront fee of 1.00%, as provided in this Section 2.07 and in Section 2.08.",
+      "Section 2.08 Prepayments. The Borrower may prepay the Loans at any time.",
+      "ARTICLE VI NEGATIVE COVENANTS",
+      "Section 6.10 Sale and Leaseback. Permitted if the Net Cash Proceeds are applied under Section 2.08.",
+    ].join("\n");
+    const V2 = V1
+      .replace("Section 2.08 Prepayments.", "Section 2.09 Prepayments.")
+      .replace("this Section 2.07 and in Section 2.08.", "this Section 2.08 and in Section 2.09.")
+      .replace("Section 2.07 Upfront Fee.", "Section 2.08 Upfront Fee.")
+      .replace("Section 2.06 Agency Fee.", "Section 2.06 Commitment Fee. The Borrower shall pay a commitment fee of 0.50%.\nSection 2.07 Agency Fee.")
+      .replace("applied under Section 2.08.", "applied under Section 2.09.");
+    const refOf = (text: string, number: string) => ref(text, number);
+
+    test("body changed only in its own and cross-reference numbers → moved to its successor", () => {
+      const v = verifySection(refOf(V1, "2.07"), V1, V2);
+      expect(v).toMatchObject({ status: "moved", reason: "renumbered" });
+      expect(V2.slice(v.start, v.end)).toContain("Section 2.08 Upfront Fee.");
+    });
+
+    test("its number now names a new section and its own body changed → changed, diffed against its successor", () => {
+      const V2b = V2.replace("agency fee of $50,000", "agency fee of $75,000");
+      const v = verifySection(refOf(V1, "2.06"), V1, V2b);
+      expect(v.status).toBe("changed");
+      expect(V2b.slice(v.start, v.end)).toContain("Agency Fee");
+      expect(v.new_text).toContain("$75,000");
+    });
+
+    test("only a cross-reference inside the body was renumbered → current", () => {
+      const v = verifySection(refOf(V1, "6.10"), V1, V2);
+      expect(v.status).toBe("current");
+      expect(V2.slice(v.start, v.end)).toContain("Section 6.10 Sale and Leaseback.");
+    });
+
+    test("a rate edited alongside the renumbering is a change, not a renumbered cross-reference", () => {
+      const V2c = V2.replace("an upfront fee of 1.00%", "an upfront fee of 1.25%");
+      const v = verifySection(refOf(V1, "2.07"), V1, V2c);
+      expect(v.status).toBe("changed");
+      expect(v.new_text).toContain("1.25%");
+    });
+
+    test("a quoted heading whose only change is its section number → moved (renumbered)", () => {
+      const quote = "Section 2.07 Upfront Fee.";
+      const start = V1.indexOf(quote);
+      const v = verifyQuote({ start, end: start + quote.length, quote }, V1, V2);
+      expect(v).toMatchObject({ status: "moved", reason: "renumbered" });
+      expect(V2.slice(v.start, v.end)).toBe("Section 2.08 Upfront Fee.");
+    });
+
+    test("a lone heading renumbered with nothing shifting into its old number → changed (RedlineBench)", () => {
+      const quote = "Section 2.08 Prepayments.";
+      const start = V1.indexOf(quote);
+      const V1b = V1.replace("Section 2.08 Prepayments.", "Section 2.80 Prepayments.");
+      expect(verifyQuote({ start, end: start + quote.length, quote }, V1, V1b).status).toBe("changed");
+    });
+
+    test("a cross-reference pointed at a different section is a change, even though both numbers exist", () => {
+      const quote = "applied under Section 2.08.";
+      const start = V1.indexOf(quote);
+      const V1c = V1.replace("applied under Section 2.08.", "applied under Section 2.07.");
+      expect(verifyQuote({ start, end: start + quote.length, quote }, V1, V1c).status).toBe("changed");
+      expect(verifySection(refOf(V1, "6.10"), V1, V1c).status).toBe("changed");
+    });
+  });
+
   test("section deleted → removed", () => {
     const edited = AGREEMENT.replace(S206 + "\n", "");
     expect(verifySection(ref(AGREEMENT, "2.06"), AGREEMENT, edited).status).toBe("removed");

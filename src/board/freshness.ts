@@ -11,7 +11,7 @@ import { loose } from "../core/normalize.js";
 import { extractNumbers, sameNumber } from "../core/numbers.js";
 import { buildPremises, propagate, type PNode } from "../core/propagate.js";
 import { detectSections } from "../core/sections.js";
-import { align, sectionHash, verifyQuote, verifySection, type Segment, type VerifyResult } from "../core/verify.js";
+import { align, sectionHash, unnumbered, verifyQuote, verifySection, type Segment, type VerifyResult } from "../core/verify.js";
 import { evalWatch, explicitMatches, fingerprint, sectionRefs, type SectionRef } from "../core/watches.js";
 import { detectKind, extractBuffer, readSource } from "../extract/index.js";
 import type { Blackboard, Document, Entry, Flag, Freshness, Locator, Status } from "../types.js";
@@ -324,7 +324,7 @@ export async function ensureFresh(ctx: BoardCtx, bb: Blackboard): Promise<Freshn
     work.verified++;
     const res: VerifyResult = r.level === "quote"
       ? verifyQuote({ start: r.start, end: r.end, quote: r.quote ?? base.old.slice(r.start, r.end) }, base.old, doc.text, base.segs)
-      : verifySection({ start: r.start, end: r.end, title: r.section_title ?? "", number: r.section_number, hash: r.quote_hash }, base.old, doc.text);
+      : verifySection({ start: r.start, end: r.end, title: r.section_title ?? "", number: r.section_number, hash: r.quote_hash }, base.old, doc.text, base.segs);
     if ((res.status === "current" || res.status === "moved") && res.start !== undefined && res.end !== undefined) {
       repin(entry, doc, { start: res.start, end: res.end }, res.status);
       verdicts.set(entry.id, { status: res.status, reason: res.reason });
@@ -360,7 +360,11 @@ export async function ensureFresh(ctx: BoardCtx, bb: Blackboard): Promise<Freshn
       if (base === undefined) refs = all;
       else {
         const b = baseline(doc, base);
-        refs = b ? all.filter((x) => b.segs.some((s) => !s.eq && s.n1 > s.n0 && s.n0 < x.end && x.start < s.n1)) : [];
+        // Only text added since capture counts: a referencing sentence that was already in the
+        // baseline (moved, re-aligned by the diff, or with only its cross-references renumbered)
+        // is not a new amendment.
+        const oldWords = b ? unnumbered(b.old) : "";
+        refs = b ? all.filter((x) => b.segs.some((s) => !s.eq && s.n1 > s.n0 && s.n0 < x.end && x.start < s.n1) && !oldWords.includes(unnumbered(x.sentence))) : [];
       }
       refCache.set(key, refs);
     }
@@ -545,20 +549,37 @@ export async function ensureFresh(ctx: BoardCtx, bb: Blackboard): Promise<Freshn
   }
   for (const g of passages.values()) { g.affected.sort(byEntryId); g.impact = g.affected.length; }
 
+  // Re-read budget: each passage once. Findings citing the same or overlapping text share it, and
+  // the old wording of a changed passage is read once next to the new.
   const involved = new Set<string>();
-  let tokens = 0;
-  let passagesCount = 0;
+  const spans = new Map<string, [number, number][]>();
+  const oldTexts = new Set<string>();
   for (const w of worklist) {
     const e = bb.entries.find((x) => x.id === w.entry_id)!;
     if (!e.receipt) continue;
-    passagesCount++;
     involved.add(e.receipt.doc_id);
-    const doc = docById.get(e.receipt.doc_id);
-    const shown = (w.old_text ?? e.receipt.quote ?? doc?.text.slice(e.receipt.start, e.receipt.end) ?? "") + (w.new_text ?? "");
-    tokens += estimateTokens(shown);
+    const list = spans.get(e.receipt.doc_id) ?? [];
+    list.push([e.receipt.start, e.receipt.end]);
+    spans.set(e.receipt.doc_id, list);
+    if (w.old_text) oldTexts.add(w.old_text);
   }
+  let tokens = 0;
+  let passagesCount = 0;
+  for (const [id, list] of spans) {
+    const text = docById.get(id)?.text ?? "";
+    list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    let cur: [number, number] | undefined;
+    const flush = () => { if (cur) { passagesCount++; tokens += estimateTokens(text.slice(cur[0], cur[1])); } };
+    for (const [a, b] of list) {
+      if (cur && a <= cur[1]) cur[1] = Math.max(cur[1], b);
+      else { flush(); cur = [a, b]; }
+    }
+    flush();
+  }
+  for (const t of oldTexts) tokens += estimateTokens(t);
   let fullTokens = 0;
   for (const id of involved) fullTokens += estimateTokens(docById.get(id)?.text ?? "");
+  tokens = Math.min(tokens, fullTokens);
 
   const report: FreshnessReport = {
     checked_at: now,
@@ -619,7 +640,9 @@ function redDetail(entry: Entry, v: Verdict): string {
   const gone = oldN.find((o) => !newN.some((n) => sameNumber(o, n)));
   const came = newN.find((n) => !oldN.some((o) => sameNumber(o, n)));
   const clip = (s: string) => (s.length > 40 ? `${s.slice(0, 37)}…` : s);
-  const change = gone && came ? `${gone.raw}→${came.raw}` : `"${clip(v.old_text ?? "")}"→"${clip(v.new_text ?? "")}"`;
+  // A section receipt keeps no quote: name the edited sentence instead of an empty before→after.
+  const edited = (s: string) => `edited: "${s.length > 80 ? `${s.slice(0, 77)}…` : s}"`;
+  const change = gone && came ? `${gone.raw}→${came.raw}` : !v.old_text && v.new_text ? edited(v.new_text) : `"${clip(v.old_text ?? "")}"→"${clip(v.new_text ?? "")}"`;
   return [where, change].filter(Boolean).join(" ");
 }
 

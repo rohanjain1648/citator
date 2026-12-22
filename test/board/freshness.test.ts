@@ -156,6 +156,26 @@ describe("ensureFresh", () => {
     expect(r.added_docs).toEqual(["amendment-1.txt"]);
   });
 
+  test("a sentence that already referenced the section and was only moved does not trigger the reference watch (RedlineBench)", async () => {
+    const note = "Notwithstanding Section 2.06, all fees are payable in dollars.";
+    const v1 = AGREEMENT.replace("Section 7.02 Lender Fees.", `${note}\nSection 7.02 Lender Fees.`);
+    const bb = await board({ "credit-agreement.txt": v1 });
+    await add(bb, [fee]);
+    writeFileSync(join(p.root, "credit-agreement.txt"), `${v1.replace(`${note}\n`, "")}\n${note}`);
+    await ensureFresh(ctxOf(bb), bb);
+    expect(byId(bb, "e1").freshness!.status).toBe("current");
+  });
+
+  test("a sentence whose cross-reference was only renumbered does not trigger the reference watch (Irys replay)", async () => {
+    const note = (n: string) => `Notwithstanding Section ${n}, all fees are payable in dollars.`;
+    const v1 = AGREEMENT.replace("Section 7.02 Lender Fees.", `${note("2.05")}\nSection 7.02 Lender Fees.`);
+    const bb = await board({ "credit-agreement.txt": v1 });
+    await add(bb, [fee]);
+    writeFileSync(join(p.root, "credit-agreement.txt"), v1.replace(note("2.05"), note("2.06")));
+    await ensureFresh(ctxOf(bb), bb);
+    expect(byId(bb, "e1").freshness!.status).toBe("current");
+  });
+
   test("an amendment appended to the same file also triggers the reference watch", async () => {
     const bb = await board();
     await add(bb, [upfront, { content: "Fee", source: { document: "credit-agreement.txt", section: "Section 2.07" } }]);
@@ -171,6 +191,9 @@ describe("ensureFresh", () => {
     await ensureFresh(ctxOf(bb), bb);
     let sigs = bb.signals.filter((s) => s.type === "source_gap");
     expect(sigs).toHaveLength(1);
+    const budget = (await ensureFresh(ctxOf(bb), bb)).budget;
+    expect(budget.passages).toBe(1); // 7 findings, one passage: re-read once
+    expect(budget.tokens).toBeLessThanOrEqual(budget.full_tokens);
     expect(sigs[0].content).toMatch(/^Re-verify 7 findings/);
     expect(sigs[0].priority).toBe("medium");
     await ensureFresh(ctxOf(bb), bb);
@@ -180,6 +203,16 @@ describe("ensureFresh", () => {
     sigs = bb.signals.filter((s) => s.type === "source_gap");
     expect(sigs[0]).toMatchObject({ status: "addressed", addressed_by: "citator" });
     expect(byId(bb, "e1").freshness!.status).toBe("current");
+  });
+
+  test("a dependent of an edited section receipt names the edit, not an empty before→after", async () => {
+    const bb = await board();
+    await add(bb, [{ content: "Fee", source: { document: "credit-agreement.txt", section: "Section 2.06" } }, { content: "Fees are low", derived_from: ["e1"] }]);
+    writeFileSync(join(p.root, "credit-agreement.txt"), AGREEMENT.replace("agency fee of $50,000", "agency fee of $150,000"));
+    await ensureFresh(ctxOf(bb), bb);
+    const reason = byId(bb, "e2").freshness!.reason!;
+    expect(reason).toMatch(/premise e1 changed \(§2\.06 edited: ".*\$150,000/);
+    expect(reason).not.toContain('""→');
   });
 
   test("acks suppress a cause; holds and retracted premises make dependents suspect", async () => {
