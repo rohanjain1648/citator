@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.blackboard/
+bench/.cache/
+coverage/
+*.tgz
+.superpowers/
