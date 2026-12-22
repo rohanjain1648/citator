@@ -99,17 +99,49 @@ export async function importSwarm(
   };
 
   // Entries.
-  const ids = new Set(s.entries.map((e: unknown) => str(obj(e).id)).filter(Boolean));
+  // Swarm workers can reuse an id (Irys's credit-agreement run reuses 736). The first entry keeps
+  // it; later ones become id-2, id-3, …. The blackboard is append-only, so a reference to a reused
+  // id means the latest entry with that id written before the referencing entry.
+  const raws: string[] = s.entries.map((e: unknown) => str(obj(e).id));
+  const taken = new Set(raws.filter(Boolean));
+  const seen = new Map<string, number>();
+  const uid = raws.map((raw) => {
+    if (!raw) return "";
+    const n = (seen.get(raw) ?? 0) + 1;
+    seen.set(raw, n);
+    if (n === 1) return raw;
+    let k = n;
+    while (taken.has(`${raw}-${k}`)) k++;
+    taken.add(`${raw}-${k}`);
+    return `${raw}-${k}`;
+  });
+  const positions = new Map<string, number[]>();
+  raws.forEach((raw, i) => { if (raw) positions.set(raw, [...(positions.get(raw) ?? []), i]); });
+  let reusedRefs = 0;
+  const resolveRef = (ref: string, at: number): string | undefined => {
+    const ps = positions.get(ref);
+    if (!ps) return undefined;
+    if (ps.length > 1) reusedRefs++;
+    let best = -1;
+    for (const q of ps) if (q < at) best = q;
+    if (best < 0) best = ps.find((q) => q !== at) ?? -1;
+    return best < 0 ? undefined : uid[best];
+  };
   const stats: SwarmImportStats = { entries: 0, quote_receipts: 0, section_receipts: 0, unverified: 0, unanchored: 0, documents: bb.documents.length, warnings };
-  for (const raw of s.entries) {
+  for (const [at, raw] of (s.entries as unknown[]).entries()) {
     const r = obj(raw);
-    const id = str(r.id);
+    const id = uid[at];
     if (!id) { warnings.push("skipped an entry without an id"); continue; }
     const by = obj(r.created_by);
     const keep = (field: string, list: string[]) => {
-      const missing = list.filter((x) => !ids.has(x));
+      const missing = list.filter((x) => !positions.has(x));
       if (missing.length) warnings.push(`${id}: ${field} names unknown entr${missing.length > 1 ? "ies" : "y"} ${missing.join(", ")}`);
-      return [...new Set(list.filter((x) => ids.has(x) && x !== id))];
+      const out: string[] = [];
+      for (const x of list) {
+        const to = resolveRef(x, at);
+        if (to !== undefined && to !== id && !out.includes(to)) out.push(to);
+      }
+      return out;
     };
     const entry: Entry = {
       id,
@@ -156,6 +188,10 @@ export async function importSwarm(
     else if (out.status === "unverified") stats.unverified++;
     else stats.unanchored++;
   }
+
+  const renamed = uid.filter((u, i) => u && u !== raws[i]).length;
+  if (renamed) warnings.unshift(`${renamed} entries reuse an earlier id and were renamed id-2, id-3, … (the first keeps its id)`);
+  if (reusedRefs) warnings.splice(renamed ? 1 : 0, 0, `${reusedRefs} references to a reused id were resolved to the latest entry with that id written before the referencing entry`);
 
   // Signals.
   for (const raw of Array.isArray(s.signals) ? s.signals : []) {

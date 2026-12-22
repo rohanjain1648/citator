@@ -49,6 +49,26 @@ describe("swarm import", () => {
     expect(bb.documents.map((d) => d.path)).toEqual(["docs/credit-agreement.txt"]);
   });
 
+  test("reused entry ids get unique ids; a reference resolves to the latest earlier entry with that id (Irys reuses 736 ids)", async () => {
+    p = tmpProject({ "docs/credit-agreement.txt": AGREEMENT });
+    const e = (id: string, content: string, supports: string[] = []) => ({ id, type: "observation", content, source: null, created_by: { worker_id: "w", iteration: 0 }, confidence: 0.8, status: "active", tags: [], supports, contradicts: [], supersedes: [], addresses_signals: [] });
+    const swarm = { task_instruction: "t", documents: [], signals: [], entries: [
+      e("e1", "first e1"),
+      e("e2", "rests on the first e1", ["e1"]),
+      e("e1", "second e1"),
+      e("e3", "rests on the second e1", ["e1"]),
+      e("e1", "third e1", ["e1"]),
+    ] };
+    const { bb, stats } = await importSwarm(makeCtx(p.root, emptyBoard()), swarm, "docs");
+    expect(bb.entries.map((x) => x.id)).toEqual(["e1", "e2", "e1-2", "e3", "e1-3"]);
+    expect(new Set(bb.entries.map((x) => x.id)).size).toBe(5);
+    expect(byId(bb.entries, "e2").derived_from).toEqual(["e1"]);
+    expect(byId(bb.entries, "e3").derived_from).toEqual(["e1-2"]);
+    expect(byId(bb.entries, "e1-3").derived_from).toEqual(["e1-2"]);
+    expect(stats.warnings.join("\n")).toMatch(/2 entries reuse an earlier id .*renamed/);
+    expect(stats.warnings.join("\n")).toMatch(/3 references to a reused id/);
+  });
+
   test("a docs directory outside the project is refused", async () => {
     p = tmpProject();
     await expect(importSwarm(makeCtx(p.root, emptyBoard()), SWARM, "../elsewhere")).rejects.toMatchObject({ code: "outside_root" });
