@@ -347,11 +347,16 @@ export async function ensureFresh(ctx: BoardCtx, bb: Blackboard): Promise<Freshn
 
   // 4a. Reference watches: an amending reference to the receipt's section in text added after capture.
   const refCache = new Map<string, SectionRef[]>();
-  const refsSince = (doc: Document, capturedAt: string): SectionRef[] => {
+  // The receipt's own document: the version it was captured against is the baseline. Other documents: the last
+  // version saved strictly before the receipt (a version saved in the same millisecond counts as
+  // new, so a tie errs toward a yellow flag, never toward silence); the first version may tie.
+  const refsSince = (doc: Document, capturedAt: string, knownVersion?: number): SectionRef[] => {
     const versions = doc.versions ?? [];
-    let base: number | undefined;
-    for (const v of versions) if (v.captured_at <= capturedAt) base = v.version;
-    if (base === undefined && versions.length && versions[0].captured_at <= capturedAt) base = versions[0].version;
+    let base: number | undefined = knownVersion;
+    if (base === undefined) {
+      for (const v of versions) if (v.captured_at < capturedAt) base = v.version;
+      if (base === undefined && versions.length && versions[0].captured_at <= capturedAt) base = versions[0].version;
+    }
     if (base === doc.version) return [];
     const key = `${doc.id}:${base ?? "full"}:${doc.version}`;
     let refs = refCache.get(key);
@@ -376,9 +381,12 @@ export async function ensureFresh(ctx: BoardCtx, bb: Blackboard): Promise<Freshn
     const sec = r.section_number ?? (r.locator.section && /^\d+(?:\.\d+)*$/.test(r.locator.section) ? r.locator.section : undefined);
     if (!sec) continue;
     const acks = new Set(entry.acks ?? []);
+    // doc_version moves forward as the receipt is re-checked; the history item stamped at
+    // captured_at records the version the finding was written against.
+    const captureVersion = r.history?.find((h) => h.at === r.captured_at)?.version;
     for (const doc of bb.documents) {
       if (doc.missing || doc.unreadable) continue;
-      const hit = refsSince(doc, r.captured_at).find((x) => x.number === sec || x.number.startsWith(`${sec}(`));
+      const hit = refsSince(doc, r.captured_at, doc.id === r.doc_id ? captureVersion : undefined).find((x) => x.number === sec || x.number.startsWith(`${sec}(`));
       if (!hit) continue;
       const key = `ref:${sec}@${doc.id}v${doc.version ?? 1}`;
       if (acks.has(key)) continue;

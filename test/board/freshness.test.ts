@@ -184,6 +184,18 @@ describe("ensureFresh", () => {
     expect(byId(bb, "e2").freshness!.status).not.toBe("current");
   });
 
+  test("an amendment saved in the same millisecond as the receipt still triggers the reference watch", async () => {
+    const frozen = (bb: Blackboard) => ({ ...ctxOf(bb), now: () => "2026-12-23T04:47:30.123Z" });
+    p = tmpProject({ "credit-agreement.txt": AGREEMENT });
+    const bb = emptyBoard();
+    await registerDocument(frozen(bb), bb, { name: "credit-agreement.txt", path: "credit-agreement.txt" });
+    await addEntriesToBb(bb, [{ content: "Fee", source: { document: "credit-agreement.txt", section: "Section 2.07" } }], "agent", frozen(bb));
+    writeFileSync(join(p.root, "credit-agreement.txt"), AGREEMENT + "\nSection 2.07 is hereby deleted in its entirety.");
+    await ensureFresh(frozen(bb), bb);
+    expect(bb.documents[0].version).toBe(2);
+    expect(byId(bb, "e1").freshness!.status).not.toBe("current");
+  });
+
   test("7 findings hit by one passage → one source_gap signal; after the passage is restored → addressed", async () => {
     const bb = await board();
     await add(bb, Array.from({ length: 7 }, (_, i) => ({ ...fee, content: `finding ${i}` })));
