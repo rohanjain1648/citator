@@ -82,10 +82,11 @@ describe("safe store", () => {
     const old = new Date(Date.now() - 10_000);
     utimesSync(f, old, old);
     const bytes = readFileSync(f, "utf-8");
+    const mtime = statSync(f).mtimeMs; // as stored: Linux rounds the utimes value
     const r = await withBoard(p.root, "b", (bb) => bb.entries.length);
     expect(r).toEqual({ found: true, value: 0 });
     expect(readFileSync(f, "utf-8")).toBe(bytes);
-    expect(statSync(f).mtimeMs).toBe(old.getTime());
+    expect(statSync(f).mtimeMs).toBe(mtime);
   });
 
   test("concurrent withBoard calls in one process serialize instead of deadlocking", async () => {
